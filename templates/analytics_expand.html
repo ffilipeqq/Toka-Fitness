@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard screen 03 · Analytics charts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+</head>
+
+<body>
+  <section class="bs-dashboard-03 db3">
+    <div class="bs-wrap">
+      <div class="hd">
+        <div>
+          <h2>Analytics</h2>
+          <p>Website traffic, last 14 days</p>
+        </div>
+        <div class="seg" role="group" aria-label="Range"><button aria-pressed="false">24h</button><button
+            aria-pressed="false">7d</button><button aria-pressed="true">14d</button><button
+            aria-pressed="false">30d</button><button aria-pressed="false">90d</button></div>
+      </div>
+      <div class="grid">
+        <div class="card lc">
+          <div class="ch">
+            <div><small>Visitors</small><b>74,280 <span class="up">↑ 18.2%</span></b></div>
+            <div class="lg"><span><i></i>Visitors</span></div>
+          </div>
+          <div class="plot"
+            data-pts="0.0,204.6,3200;53.8,187.4,3600;107.7,196.0,3400;161.5,166.0,4100;215.4,148.9,4500;269.2,157.4,4300;323.1,118.9,5200;376.9,101.7,5600;430.8,114.6,5300;484.6,80.3,6100;538.5,50.3,6800;592.3,33.1,7200;646.2,46.0,6900;700.0,16.0,7600">
+            <svg viewBox="0 0 700 240" preserveAspectRatio="none" role="img"
+              aria-label="Visitors rose from 3,200 to 7,600 per day over 14 days">
+              <line x1="0" x2="700" y1="60" y2="60" stroke="#eef2f7" />
+              <line x1="0" x2="700" y1="120" y2="120" stroke="#eef2f7" />
+              <line x1="0" x2="700" y1="180" y2="180" stroke="#eef2f7" />
+              <line x1="0" x2="700" y1="239" y2="239" stroke="#eef2f7" />
+              <defs>
+                <linearGradient id="d3g" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#0ea5e9" stop-opacity=".22" />
+                  <stop offset="1" stop-color="#0ea5e9" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0.0 204.6 L53.8 187.4 L107.7 196.0 L161.5 166.0 L215.4 148.9 L269.2 157.4 L323.1 118.9 L376.9 101.7 L430.8 114.6 L484.6 80.3 L538.5 50.3 L592.3 33.1 L646.2 46.0 L700.0 16.0 L700 240 L0 240z"
+                fill="url(#d3g)" />
+              <path
+                d="M0.0 204.6 L53.8 187.4 L107.7 196.0 L161.5 166.0 L215.4 148.9 L269.2 157.4 L323.1 118.9 L376.9 101.7 L430.8 114.6 L484.6 80.3 L538.5 50.3 L592.3 33.1 L646.2 46.0 L700.0 16.0"
+                fill="none" stroke="#0ea5e9" stroke-width="2.5" stroke-linejoin="round"
+                vector-effect="non-scaling-stroke" />
+              <line class="vl" x1="0" x2="0" y1="0" y2="240" stroke="#94a3b8" stroke-dasharray="4 4" opacity="0" />
+            </svg>
+            <span class="pt" aria-hidden="true"></span>
+            <div class="tip" role="status" aria-live="polite" hidden></div>
+          </div>
+          <div class="xl"><span>Oct 9</span><span>Oct 12</span><span>Oct 15</span><span>Oct 18</span><span>Oct 22</span>
+          </div>
+        </div>
+        <div class="card dn">
+          <div class="ch">
+            <h3>Traffic sources</h3>
+          </div>
+          <div class="db">
+            <div class="donut"><svg viewBox="0 0 180 180" role="img"
+                aria-label="Traffic sources: organic 42%, direct 26%, social 18%, referral 14%">
+                <circle cx="90" cy="90" r="70" fill="none" stroke="#0ea5e9" stroke-width="22"
+                  stroke-dasharray="184.7 255.1" stroke-dashoffset="0.0" transform="rotate(-90 90 90)" />
+                <circle cx="90" cy="90" r="70" fill="none" stroke="#6366f1" stroke-width="22"
+                  stroke-dasharray="114.4 325.5" stroke-dashoffset="-184.7" transform="rotate(-90 90 90)" />
+                <circle cx="90" cy="90" r="70" fill="none" stroke="#f59e0b" stroke-width="22"
+                  stroke-dasharray="79.2 360.7" stroke-dashoffset="-299.1" transform="rotate(-90 90 90)" />
+                <circle cx="90" cy="90" r="70" fill="none" stroke="#10b981" stroke-width="22"
+                  stroke-dasharray="61.6 378.2" stroke-dashoffset="-378.2" transform="rotate(-90 90 90)" />
+              </svg><span><b>74.3k</b><small>visits</small></span></div>
+            <ul>
+              <li><i style="background:#0ea5e9"></i>Organic search<b>42%</b></li>
+              <li><i style="background:#6366f1"></i>Direct<b>26%</b></li>
+              <li><i style="background:#f59e0b"></i>Social<b>18%</b></li>
+              <li><i style="background:#10b981"></i>Referral<b>14%</b></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card dv">
+          <div class="ch">
+            <h3>Devices</h3>
+          </div>
+          <ul>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                  <path d="M11 18h2" />
+                </svg> Mobile</span><b>61%</b><i><s style="width:61%"></s></i></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="13" rx="2" />
+                  <path d="M8 21h8M12 17v4" />
+                </svg> Desktop</span><b>33%</b><i><s style="width:33%"></s></i></li>
+            <li><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg> Tablet</span><b>6%</b><i><s style="width:6%"></s></i></li>
+          </ul>
+        </div>
+        <div class="card pg">
+          <div class="ch">
+            <h3>Top pages</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Page</th>
+                <th>Views</th>
+                <th>Bounce</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">/</td>
+                <td>24,810</td>
+                <td>38%</td>
+              </tr>
+              <tr>
+                <td class="mono">/pricing</td>
+                <td>9,402</td>
+                <td>29%</td>
+              </tr>
+              <tr>
+                <td class="mono">/blog/pricing-pages</td>
+                <td>6,118</td>
+                <td>51%</td>
+              </tr>
+              <tr>
+                <td class="mono">/features</td>
+                <td>5,377</td>
+                <td>33%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script src="{{ url_for('static', filename='JavaScript/script.js') }}"> </script>
+</body>
+
+</html>
