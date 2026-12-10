@@ -22,3 +22,9 @@ $env:DB_NAME = "toka_fitness"
 $env:DB_USER = "root"
 $env:DB_PASSWORD = ""
 ```
+
+Generate and set the Flask secret key:
+```powershell
+$packagingKey = .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+$env:FLASK_SECRET_KEY = $packagingKey
+```
