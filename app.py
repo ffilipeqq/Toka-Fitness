@@ -1,6 +1,20 @@
-from flask import Flask, render_template
+import secrets
+import random
+
+from flask import Flask, redirect, render_template, request, url_for
+
+from tools.sqlTools import get_connection
+from tools.validationTools import clean_text
+
+from werkzeug.security import generate_password_hash
 
 app = Flask(__name__)
+
+# Const
+ACCOUNTS_TABLE = "accounts"
+ACCOUNT_ROLES = {"Staff", "Admin", "Member", "User"}
+ACCOUNT_COLORS = ["#5C768D", "#6B8E23", "#8F5B4A", "#7A6888", "#4A7C59", "#9E6B55", "#52796F", "#8C5E58", "#6C757D", "#7F6A93", "#4F6D7A", "#A06CD5", "#85754E", "#5B8266", "#965A6E", "#627264", "#7D7098", "#8E6E53", "#4E8098", "#786452"]
+
 
 # User
 
@@ -22,9 +36,72 @@ def settings():
 def bookings_staff():
     return render_template("staff/bookings.html")
 
-@app.route("/manage_accounts")
+@app.route("/manage_accounts", methods=["GET", "POST"])
 def manage_accounts():
-    return render_template("staff/manage_accounts.html")
+    error = None
+    if request.method == "POST":
+        first_name = clean_text(request.form.get("first_name", ""))
+        last_name = clean_text(request.form.get("last_name", ""))
+        email = clean_text(request.form.get("email", "")).lower()
+        password = request.form.get("password", "")
+        role = clean_text(request.form.get("role", ""))
+
+        if not all((first_name, last_name, email, password.strip())):
+            error = "Complete all fields before creating the account."
+        elif "@" not in email:
+            error = "Enter a valid email address."
+        elif role not in ACCOUNT_ROLES:
+            error = "Choose one of the listed roles."
+        else:
+            connection = get_connection()
+            with connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        f"""INSERT INTO {ACCOUNTS_TABLE}
+                            (first_name, last_name, username, email, password, role, color)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                        (
+                            first_name,
+                            last_name,
+                            secrets.token_hex(8),
+                            email,
+                            generate_password_hash(password),
+                            role,
+                            ACCOUNT_COLORS[random.randint(0, 19)],
+                        ),
+                    )
+                    account_id = cursor.lastrowid
+                    first_initials = "".join(
+                        character for character in first_name.lower() if character.isalnum()
+                    )[:3]
+                    last_initials = "".join(
+                        character for character in last_name.lower() if character.isalnum()
+                    )[:3]
+                    username = f"{first_initials}{last_initials}{account_id}"
+                    cursor.execute(
+                        f"UPDATE {ACCOUNTS_TABLE} SET username = %s WHERE account_id = %s",
+                        (username, account_id),
+                    )
+                    connection.commit()
+                    return redirect(url_for("manage_accounts", created="1"))
+
+    connection = get_connection()
+    with connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"""SELECT account_id, first_name, last_name, username, email, role, color
+                    FROM {ACCOUNTS_TABLE}
+                    ORDER BY account_id"""
+            )
+            accounts = cursor.fetchall()
+
+    return render_template(
+        "staff/manage_accounts.html",
+        accounts=accounts,
+        count=len(accounts),
+        error=error,
+        ACCOUNT_ROLES=ACCOUNT_ROLES,
+    )
 
 # Run
 

@@ -21,64 +21,26 @@
             <h2>Users</h2>
           </div>
         </div>
-        <form
-          class="card inv"
-          onsubmit="
-            event.preventDefault();
-            var o = this.querySelector('.ok');
-            o.hidden = false;
-            this.querySelector('input').value = '';
-          "
-        >
-          <h3>Create staff account</h3>
-          <div class="row">
-            <input id="db10e" type="text" placeholder="First name" name="first_name" required />
-            <input id="db10e" type="text" placeholder="Last name" name="last_name" required />
-            <input id="db10e" type="text" placeholder="Email" name="email" required />
-            <label class="bs-sr" for="db10r">Role</label
-            ><select id="db10r">
-              <option>Staff</option>
-              <option>Admin</option>
-              <option>Member</option>
-              <option>User</option></select
-            ><button class="sbtn pri">
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" />
-              </svg>
-              Send invites
-            </button>
-          </div>
-          <p class="ok" role="status" hidden>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M8 12.5l3 3 5-6" />
-            </svg>
-            Invites sent.
-          </p>
-        </form>
+        <div class="card inv">
+          <h3>Create account</h3>
+          <form class="row" method="POST">
+            <input id="db10-first-name" type="text" minlength="2" placeholder="First name" name="first_name" required />
+            <input id="db10-last-name" type="text" minlength="2" placeholder="Last name" name="last_name" required />
+            <input id="db10-email" type="email" placeholder="Email" name="email" required />
+            <input id="db10-password" type="password" placeholder="Password" name="password" required />
+            <label class="bs-sr" for="db10r">Role</label>
+            <select id="db10r" name="role" required>
+              <option value="Staff">Staff</option>
+              <option value="Admin">Admin</option>
+              <option value="Member">Member</option>
+              <option value="User">User</option>
+            </select>
+            <button type="submit" class="sbtn pri">Create account</button>
+          </form>
+        </div>
         <div class="card ls">
           <div class="ch">
-            <h3>Members <span>5</span></h3>
+            <h3>Members <span>{{ count }}</span></h3>
             <label class="srch"
               ><svg
                 width="15"
@@ -92,50 +54,42 @@
                 aria-hidden="true"
               >
                 <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" /></svg
-              ><span class="bs-sr">Search members</span><input type="search" placeholder="Search"
-            /></label>
+                <path d="M20 20l-3.5-3.5" /></svg>
+                <span class="bs-sr">Search members</span>
+                <input type="search" placeholder="Search"/>
+            </label>
           </div>
+
+          {# User List #}
+
           <ul>
+            {% for account in accounts %}
             <li>
               <span
                 class="bs-av"
                 style="
                   width: 40px;
                   height: 40px;
-                  background: linear-gradient(135deg, #f97316, #f97316cc);
+                  background: {{ account['color'] }};
                   font-size: 15px;
                 "
                 aria-hidden="true"
-                >JK</span
+                >{{ account['first_name'][:1] }}{{ account['last_name'][:1] }}</span
               >
               <div class="mi">
-                <b>Jamie Kim <em>You</em></b
-                ><small>jamie@orbit.app</small>
+                <b>{{ account['first_name'] }} {{ account['last_name'] }}</b>
+                <small>{{ account['username'] }} · {{ account['email'] }}</small>
               </div>
-              <span class="seen">Active now</span><span class="own">Admin</span>
-            </li>
-            <li>
-              <span
-                class="bs-av"
-                style="
-                  width: 40px;
-                  height: 40px;
-                  background: linear-gradient(135deg, #8b5cf6, #8b5cf6cc);
-                  font-size: 15px;
-                "
-                aria-hidden="true"
-                >MC</span
-              >
-              <div class="mi"><b>Maya Chen</b><small>maya@orbit.app</small></div>
-              <span class="seen">2h ago</span
-              ><label class="bs-sr" for="db10m1">Role for Maya Chen</label
-              ><select id="db10m1">
-                <option>Staff</option>
-                <option selected>Admin</option>
-                <option>Member</option>
-                <option>User</option></select
-              ><button class="ib rm" aria-label="Remove Maya Chen">
+              <select id="db10m1" name="role">
+                {% for role in ACCOUNT_ROLES %}
+                  {% if role == account['role'] %}
+                    <option selected>{{role}}</option>
+                  {%else%}
+                    <option>{{ role }}</option>
+                  {%endif%}
+                {% endfor %}
+                </select>
+                <button class="ib rm" aria-label="Remove" type="submit" name="remove">
                 <svg
                   width="16"
                   height="16"
@@ -151,114 +105,8 @@
                 </svg>
               </button>
             </li>
-            <li>
-              <span
-                class="bs-av"
-                style="
-                  width: 40px;
-                  height: 40px;
-                  background: linear-gradient(135deg, #06b6d4, #06b6d4cc);
-                  font-size: 15px;
-                "
-                aria-hidden="true"
-                >DP</span
-              >
-              <div class="mi"><b>Dev Patel</b><small>dev@orbit.app</small></div>
-              <span class="seen">Yesterday</span
-              ><label class="bs-sr" for="db10m2">Role for Dev Patel</label
-              ><select id="db10m2">
-                <option>Staff</option>
-                <option>Admin</option>
-                <option selected>Member</option>
-                <option>User</option></select
-              ><button class="ib rm" aria-label="Remove Dev Patel">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />
-                </svg>
-              </button>
-            </li>
-            <li>
-              <span
-                class="bs-av"
-                style="
-                  width: 40px;
-                  height: 40px;
-                  background: linear-gradient(135deg, #10b981, #10b981cc);
-                  font-size: 15px;
-                "
-                aria-hidden="true"
-                >SL</span
-              >
-              <div class="mi"><b>Sara Lind</b><small>sara@orbit.app</small></div>
-              <span class="seen">3 days ago</span
-              ><label class="bs-sr" for="db10m3">Role for Sara Lind</label
-              ><select id="db10m3">
-                <option>Staff</option>
-                <option>Admin</option>
-                <option selected>Member</option>
-                <option>User</option></select
-              ><button class="ib rm" aria-label="Remove Sara Lind">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />
-                </svg>
-              </button>
-            </li>
-            <li>
-              <span
-                class="bs-av"
-                style="
-                  width: 40px;
-                  height: 40px;
-                  background: linear-gradient(135deg, #ec4899, #ec4899cc);
-                  font-size: 15px;
-                "
-                aria-hidden="true"
-                >LP</span
-              >
-              <div class="mi"><b>Leo Park</b><small>leo@freelance.design</small></div>
-              <span class="seen">1 week ago</span
-              ><label class="bs-sr" for="db10m4">Role for Leo Park</label
-              ><select id="db10m4">
-                <option>Staff</option>
-                <option>Admin</option>
-                <option>Member</option>
-                <option selected>User</option></select
-              ><button class="ib rm" aria-label="Remove Leo Park">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />
-                </svg>
-              </button>
-            </li>
+            {% endfor %}
+
           </ul>
         </div>
       </div>
