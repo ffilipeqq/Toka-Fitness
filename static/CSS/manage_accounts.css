@@ -374,8 +374,10 @@
     }
 
     .db10 .row {
-      display: flex;
-      gap: 8px
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-items: start
     }
 
     .db10 input,
@@ -390,7 +392,7 @@
     }
 
     .db10 .row input {
-      flex: 1
+      width: 100%
     }
 
     .db10 input:focus,
@@ -400,7 +402,10 @@
     }
 
     .db10 .row .sbtn {
-      height: 40px
+      height: 40px;
+      width: 100%;
+      justify-self: stretch;
+      justify-content: center
     }
 
     .db10 .ok {
@@ -564,16 +569,11 @@
       }
 
       .db10 .row {
-        flex-wrap: wrap
+        grid-template-columns: 1fr
       }
 
-      .db10 .row input {
-        flex-basis: 100%
-      }
-
-      .db10 .row select,
       .db10 .row .sbtn {
-        flex: 1;
+        justify-self: stretch;
         justify-content: center
       }
 
