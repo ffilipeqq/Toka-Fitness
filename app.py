@@ -3,12 +3,12 @@ import random
 import os
 
 from flask import Flask, redirect, render_template, request, url_for, session, flash
+import pymysql
 
 from tools.sqlTools import get_connection
 from tools.validationTools import clean_text, validate_login
-from tools.flaskTools import authenticate_user
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ["FLASK_SECRET_KEY"]
@@ -17,6 +17,40 @@ app.secret_key = os.environ["FLASK_SECRET_KEY"]
 ACCOUNTS_TABLE = "accounts"
 ACCOUNT_ROLES = {"Staff", "Admin", "Member", "User"}
 ACCOUNT_COLORS = ["#5C768D", "#6B8E23", "#8F5B4A", "#7A6888", "#4A7C59", "#9E6B55", "#52796F", "#8C5E58", "#6C757D", "#7F6A93", "#4F6D7A", "#A06CD5", "#85754E", "#5B8266", "#965A6E", "#627264", "#7D7098", "#8E6E53", "#4E8098", "#786452"]
+
+
+# ---- Tools Internal ----
+
+def authenticate_user(username, password):
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"SELECT account_id, password, role FROM {ACCOUNTS_TABLE} WHERE username = %s",
+                (username,),
+            )
+            user = cursor.fetchone()
+    finally:
+        connection.close()
+
+    if user and check_password_hash(user["password"], password):
+        return user["role"], user["account_id"]
+    return None
+
+def is_logged_in():
+    return session.get("role") in ("user", "admin")
+
+def is_staff():
+    staff = False
+
+    if session.get("role") == "Admin":
+        staff = True
+    elif session.get("role") == "Staff":
+        staff = True
+
+    return staff
+
+# ---- Flask Routes ----
 
 # No-Log
 @app.route("/login", methods=["GET", "POST"])
@@ -31,8 +65,16 @@ def login():
                 flash(error, "error")
             return render_template("login.html")
 
-        role = authenticate_user(username, password)
-        if role:
+        try:
+            authenticated_user = authenticate_user(username, password)
+        except pymysql.MySQLError:
+            app.logger.exception("Database error during login")
+            flash("A database error occurred. Please try again.", "error")
+            return render_template("login.html")
+
+        if authenticated_user:
+            role, account_id = authenticated_user
+            session["account_id"] = account_id
             session["username"] = username
             session["role"] = role
             return redirect(url_for("dashboard"))
@@ -45,7 +87,24 @@ def login():
 
 @app.route("/dashboard")
 def dashboard():
-    return render_template("user/dashboard.html")
+
+    if not is_staff():
+        return redirect(url_for("login"))
+
+    connection = get_connection()
+    with connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"""SELECT account_id, first_name, last_name, username, email, role, color
+                    FROM {ACCOUNTS_TABLE}
+                    ORDER BY account_id"""
+            )
+            accounts = cursor.fetchall()
+
+    return render_template("user/dashboard.html",
+                           accounts=accounts,
+                           account_session=session["account_id"],
+                           account_username=session["username"])
 
 @app.route("/bookings")
 def bookings():

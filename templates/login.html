@@ -10,32 +10,32 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/bookings.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}" />
   </head>
 
   <body>
-    <section class="bs-dashboard-12 db12 auth-page">
-      <div class="bs-wrap">
-        <div class="card auth-card">
-          <span class="loc">Toka Fitness</span>
-          <h1>Log in</h1>
-          <p>Use your Toka Fitness account to continue.</p>
-          {% if error %}
-          <p class="status-message error" role="alert">{{ error }}</p>
-          {% endif %}
-          <form method="POST" class="form-grid">
-            <label>
-              Username
-              <input type="text" name="username" autocomplete="username" required />
-            </label>
-            <label>
-              Password
-              <input type="password" name="password" autocomplete="current-password" required />
-            </label>
-            <button type="submit" class="sbtn pri">Log in</button>
-          </form>
-        </div>
-      </div>
-    </section>
+    <main class="login-page">
+      <section class="login-card" aria-labelledby="login-title">
+        <span class="login-brand">Toka Fitness</span>
+        <h1 id="login-title">Welcome back</h1>
+        <p class="login-intro">Log in to continue to your account.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <p class="login-message {{ category }}" role="alert">{{ message }}</p>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="POST" class="login-form">
+          <label for="username">Username</label>
+          <input id="username" type="text" name="username" autocomplete="username" required />
+
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" autocomplete="current-password" required />
+
+          <button type="submit">Log in</button>
+        </form>
+      </section>
+    </main>
   </body>
 </html>

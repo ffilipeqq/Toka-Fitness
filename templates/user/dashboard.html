@@ -3,14 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Dashboard screen 01 · App shell overview</title>
+    <title>Staff Dashboard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/dashboard.css') }}"
+    />
   </head>
 
   <body>
@@ -156,16 +159,16 @@
             ><span>Settings</span></a
           >
         </nav>
-        <div class="up-card">
-          <b>Upgrade to Pro</b>
-          <p>Unlock advanced reports and unlimited seats.</p>
-          <a href="#" class="sbtn pri">Upgrade</a>
-        </div>
       </aside>
       <div class="scrim" data-close></div>
       <div class="main">
         <header class="tb">
-          <button class="ib mn" aria-label="Open menu" aria-controls="db1sb" aria-expanded="false">
+          <button
+            class="ib mn"
+            aria-label="Open menu"
+            aria-controls="db1sb"
+            aria-expanded="false"
+          >
             <svg
               width="18"
               height="18"
@@ -195,7 +198,9 @@
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" /></svg
             ><span class="bs-sr">Search</span
-            ><input type="search" placeholder="Search orders, customers…" /><kbd>⌘K</kbd></label
+            ><input type="search" placeholder="Search orders, customers…" /><kbd
+              >⌘K</kbd
+            ></label
           >
           <button class="ib" aria-label="Notifications">
             <svg
@@ -227,27 +232,11 @@
         <div class="ct">
           <div class="ph">
             <div>
-              <h1>Good morning, Jamie</h1>
-              <p>Here's what's happening with your store today.</p>
+              <h1>Hi, {{account_username}}</h1>
+              <p>Current ToKa fitness statistics.</p>
             </div>
             <div class="acts">
-              <button class="sbtn">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                  <path d="M3 10h18M8 3v4M16 3v4" />
-                </svg>
-                Last 30 days</button
-              ><button class="sbtn pri">
+              <button class="sbtn pri">
                 <svg
                   width="16"
                   height="16"
@@ -286,7 +275,8 @@
                     /></svg
                 ></span>
               </div>
-              <b>$48,290</b><small><span class="up">↑ 12.4%</span> vs last month</small>
+              <b>$48,290</b
+              ><small><span class="up">↑ 12.4%</span> vs last month</small>
             </div>
             <div class="card k">
               <div class="kt">
@@ -307,7 +297,8 @@
                     <path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg
                 ></span>
               </div>
-              <b>1,204</b><small><span class="up">↑ 8.1%</span> vs last month</small>
+              <b>1,204</b
+              ><small><span class="up">↑ 8.1%</span> vs last month</small>
             </div>
             <div class="card k">
               <div class="kt">
@@ -326,10 +317,13 @@
                   >
                     <circle cx="9" cy="8" r="3.5" />
                     <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
-                    <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></svg
+                    <path
+                      d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"
+                    /></svg
                 ></span>
               </div>
-              <b>3,912</b><small><span class="up">↑ 4.6%</span> vs last month</small>
+              <b>3,912</b
+              ><small><span class="up">↑ 4.6%</span> vs last month</small>
             </div>
             <div class="card k">
               <div class="kt">
@@ -352,7 +346,8 @@
                     <path d="M20 21v-5h-5" /></svg
                 ></span>
               </div>
-              <b>1.8%</b><small><span class="dn">↑ 0.2%</span> vs last month</small>
+              <b>1.8%</b
+              ><small><span class="dn">↑ 0.2%</span> vs last month</small>
             </div>
           </div>
           <div class="row">
@@ -376,8 +371,16 @@
                   <line x1="0" x2="640" y1="190" y2="190" stroke="#eef2f7" />
                   <defs>
                     <linearGradient id="d1g" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stop-color="var(--brand)" stop-opacity=".22" />
-                      <stop offset="1" stop-color="var(--brand)" stop-opacity="0" />
+                      <stop
+                        offset="0"
+                        stop-color="var(--brand)"
+                        stop-opacity=".22"
+                      />
+                      <stop
+                        offset="1"
+                        stop-color="var(--brand)"
+                        stop-opacity="0"
+                      />
                     </linearGradient>
                   </defs>
                   <path
@@ -394,8 +397,8 @@
                   />
                 </svg>
                 <div class="xl">
-                  <span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span
-                  ><span>Nov</span>
+                  <span>Jan</span><span>Mar</span><span>May</span
+                  ><span>Jul</span><span>Sep</span><span>Nov</span>
                 </div>
               </div>
             </div>
@@ -419,7 +422,8 @@
                       aria-hidden="true"
                     >
                       <path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></span
-                  ><span class="pn"><b>Arc desk lamp</b><small>412 sold</small></span
+                  ><span class="pn"
+                    ><b>Arc desk lamp</b><small>412 sold</small></span
                   ><b>$36.6k</b>
                 </li>
                 <li>
@@ -437,7 +441,8 @@
                     >
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3 2" /></svg></span
-                  ><span class="pn"><b>Field watch</b><small>208 sold</small></span
+                  ><span class="pn"
+                    ><b>Field watch</b><small>208 sold</small></span
                   ><b>$36.4k</b>
                 </li>
                 <li>
@@ -453,9 +458,12 @@
                       stroke-linejoin="round"
                       aria-hidden="true"
                     >
-                      <path d="M5 8h14l-1 12a2 2 0 0 1-2 1.8H8A2 2 0 0 1 6 20z" />
+                      <path
+                        d="M5 8h14l-1 12a2 2 0 0 1-2 1.8H8A2 2 0 0 1 6 20z"
+                      />
                       <path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg></span
-                  ><span class="pn"><b>Everyday tote</b><small>390 sold</small></span
+                  ><span class="pn"
+                    ><b>Everyday tote</b><small>390 sold</small></span
                   ><b>$24.9k</b>
                 </li>
                 <li>
@@ -471,8 +479,11 @@
                       stroke-linejoin="round"
                       aria-hidden="true"
                     >
-                      <path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8" /></svg></span
-                  ><span class="pn"><b>Glass bottle</b><small>612 sold</small></span
+                      <path
+                        d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"
+                      /></svg></span
+                  ><span class="pn"
+                    ><b>Glass bottle</b><small>612 sold</small></span
                   ><b>$19.5k</b>
                 </li>
               </ul>
@@ -504,7 +515,11 @@
                           style="
                             width: 26px;
                             height: 26px;
-                            background: linear-gradient(135deg, #f97316, #f97316cc);
+                            background: linear-gradient(
+                              135deg,
+                              #f97316,
+                              #f97316cc
+                            );
                             font-size: 9px;
                           "
                           aria-hidden="true"
@@ -525,7 +540,11 @@
                           style="
                             width: 26px;
                             height: 26px;
-                            background: linear-gradient(135deg, #8b5cf6, #8b5cf6cc);
+                            background: linear-gradient(
+                              135deg,
+                              #8b5cf6,
+                              #8b5cf6cc
+                            );
                             font-size: 9px;
                           "
                           aria-hidden="true"
@@ -546,7 +565,11 @@
                           style="
                             width: 26px;
                             height: 26px;
-                            background: linear-gradient(135deg, #06b6d4, #06b6d4cc);
+                            background: linear-gradient(
+                              135deg,
+                              #06b6d4,
+                              #06b6d4cc
+                            );
                             font-size: 9px;
                           "
                           aria-hidden="true"
@@ -567,7 +590,11 @@
                           style="
                             width: 26px;
                             height: 26px;
-                            background: linear-gradient(135deg, #10b981, #10b981cc);
+                            background: linear-gradient(
+                              135deg,
+                              #10b981,
+                              #10b981cc
+                            );
                             font-size: 9px;
                           "
                           aria-hidden="true"
@@ -588,7 +615,11 @@
                           style="
                             width: 26px;
                             height: 26px;
-                            background: linear-gradient(135deg, #ec4899, #ec4899cc);
+                            background: linear-gradient(
+                              135deg,
+                              #ec4899,
+                              #ec4899cc
+                            );
                             font-size: 9px;
                           "
                           aria-hidden="true"
