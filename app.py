@@ -1,20 +1,45 @@
 import secrets
 import random
+import os
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, url_for, session, flash
 
 from tools.sqlTools import get_connection
-from tools.validationTools import clean_text
+from tools.validationTools import clean_text, validate_login
+from tools.flaskTools import authenticate_user
 
 from werkzeug.security import generate_password_hash
 
 app = Flask(__name__)
+app.secret_key = os.environ["FLASK_SECRET_KEY"]
 
 # Const
 ACCOUNTS_TABLE = "accounts"
 ACCOUNT_ROLES = {"Staff", "Admin", "Member", "User"}
 ACCOUNT_COLORS = ["#5C768D", "#6B8E23", "#8F5B4A", "#7A6888", "#4A7C59", "#9E6B55", "#52796F", "#8C5E58", "#6C757D", "#7F6A93", "#4F6D7A", "#A06CD5", "#85754E", "#5B8266", "#965A6E", "#627264", "#7D7098", "#8E6E53", "#4E8098", "#786452"]
 
+# No-Log
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "").strip()
+        errors = validate_login(username, password)
+
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return render_template("login.html")
+
+        role = authenticate_user(username, password)
+        if role:
+            session["username"] = username
+            session["role"] = role
+            return redirect(url_for("dashboard"))
+
+        flash("Invalid username or password.", "error")
+
+    return render_template("login.html")
 
 # User
 
