@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Toka Fitness · Log in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bookings.css') }}" />
+  </head>
+
+  <body>
+    <section class="bs-dashboard-12 db12 auth-page">
+      <div class="bs-wrap">
+        <div class="card auth-card">
+          <span class="loc">Toka Fitness</span>
+          <h1>Log in</h1>
+          <p>Use your Toka Fitness account to continue.</p>
+          {% if error %}
+          <p class="status-message error" role="alert">{{ error }}</p>
+          {% endif %}
+          <form method="POST" class="form-grid">
+            <label>
+              Username
+              <input type="text" name="username" autocomplete="username" required />
+            </label>
+            <label>
+              Password
+              <input type="password" name="password" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="sbtn pri">Log in</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>
