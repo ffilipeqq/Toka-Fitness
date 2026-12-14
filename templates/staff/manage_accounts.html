@@ -35,7 +35,7 @@
               <option value="Member">Member</option>
               <option value="User">User</option>
             </select>
-            <button type="submit" class="sbtn pri">Create account</button>
+            <button type="submit" class="sbtn pri" name="create">Create account</button>
           </form>
         </div>
         <div class="card ls">
@@ -80,15 +80,23 @@
                 <b>{{ account['first_name'] }} {{ account['last_name'] }}</b>
                 <small>{{ account['username'] }} · {{ account['email'] }}</small>
               </div>
-              <select id="db10m1" name="role">
-                {% for role in ACCOUNT_ROLES %}
-                  {% if role == account['role'] %}
-                    <option selected>{{role}}</option>
-                  {%else%}
-                    <option>{{ role }}</option>
-                  {%endif%}
-                {% endfor %}
+
+              <form method="POST">
+                <input type="hidden" value="1" name="update_role">
+                <input type="hidden" value="{{account['account_id']}}" name="account_id">
+
+                <select id="db10m1" name="role" onchange="this.form.submit()">
+                  {% for role in ACCOUNT_ROLES %}
+                    {% if role == account['role'] %}
+                      <option selected>{{role}}</option>
+                    {%else%}
+                      <option>{{ role }}</option>
+                    {%endif%}
+                  {% endfor %}
                 </select>
+              </form>
+
+              <form method="POST">
                 <button class="ib rm" aria-label="Remove" type="submit" name="remove">
                 <svg
                   width="16"
@@ -103,14 +111,29 @@
                 >
                   <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14" />
                 </svg>
-              </button>
-            </li>
-            {% endfor %}
+                <input type="hidden" value="{{account['account_id']}}" name="account_id">
+              </form>
+            </button>
+          </li>
+          {% endfor %}
 
           </ul>
         </div>
       </div>
     </section>
     <script src="{{ url_for('static', filename='JavaScript/script.js') }}"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const scrollPos = sessionStorage.getItem("scrollPos");
+        if (scrollPos) {
+          window.scrollTo(0, parseInt(scrollPos, 10));
+          sessionStorage.removeItem("scrollPos");
+        }
+      });
+
+      window.addEventListener("beforeunload", function () {
+        sessionStorage.setItem("scrollPos", window.scrollY);
+      });
+    </script>
   </body>
 </html>

@@ -65,50 +65,86 @@ def bookings_staff():
 def manage_accounts():
     error = None
     if request.method == "POST":
-        first_name = clean_text(request.form.get("first_name", ""))
-        last_name = clean_text(request.form.get("last_name", ""))
-        email = clean_text(request.form.get("email", "")).lower()
-        password = request.form.get("password", "")
-        role = clean_text(request.form.get("role", ""))
 
-        if not all((first_name, last_name, email, password.strip())):
-            error = "Complete all fields before creating the account."
-        elif "@" not in email:
-            error = "Enter a valid email address."
-        elif role not in ACCOUNT_ROLES:
-            error = "Choose one of the listed roles."
-        else:
+        if "create" in request.form:
+            first_name = clean_text(request.form.get("first_name", ""))
+            last_name = clean_text(request.form.get("last_name", ""))
+            email = clean_text(request.form.get("email", "")).lower()
+            password = request.form.get("password", "")
+            role = clean_text(request.form.get("role", ""))
+
+            if not all((first_name, last_name, email, password.strip())):
+                error = "Complete all fields before creating the account."
+            elif "@" not in email:
+                error = "Enter a valid email address."
+            elif role not in ACCOUNT_ROLES:
+                error = "Choose one of the listed roles."
+            else:
+                connection = get_connection()
+                with connection:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            f"""INSERT INTO {ACCOUNTS_TABLE}
+                                (first_name, last_name, username, email, password, role, color)
+                                VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                            (
+                                first_name,
+                                last_name,
+                                secrets.token_hex(8),
+                                email,
+                                generate_password_hash(password),
+                                role,
+                                ACCOUNT_COLORS[random.randint(0, 19)],
+                            ),
+                        )
+                        account_id = cursor.lastrowid
+                        first_initials = "".join(
+                            character for character in first_name.lower() if character.isalnum()
+                        )[:3]
+                        last_initials = "".join(
+                            character for character in last_name.lower() if character.isalnum()
+                        )[:3]
+                        username = f"{first_initials}{last_initials}{account_id}"
+                        cursor.execute(
+                            f"UPDATE {ACCOUNTS_TABLE} SET username = %s WHERE account_id = %s",
+                            (username, account_id),
+                        )
+                        connection.commit()
+                        return redirect(url_for("manage_accounts"))
+
+        elif "remove" in request.form:
+            account_id = request.form.get("account_id")
+
             connection = get_connection()
             with connection:
                 with connection.cursor() as cursor:
                     cursor.execute(
-                        f"""INSERT INTO {ACCOUNTS_TABLE}
-                            (first_name, last_name, username, email, password, role, color)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                        f"""DELETE FROM {ACCOUNTS_TABLE}
+                            WHERE account_id = %s""",
                         (
-                            first_name,
-                            last_name,
-                            secrets.token_hex(8),
-                            email,
-                            generate_password_hash(password),
-                            role,
-                            ACCOUNT_COLORS[random.randint(0, 19)],
+                            account_id,
                         ),
                     )
-                    account_id = cursor.lastrowid
-                    first_initials = "".join(
-                        character for character in first_name.lower() if character.isalnum()
-                    )[:3]
-                    last_initials = "".join(
-                        character for character in last_name.lower() if character.isalnum()
-                    )[:3]
-                    username = f"{first_initials}{last_initials}{account_id}"
+                    connection.commit()
+                    return redirect(url_for("manage_accounts"))
+
+        elif "update_role" in request.form:
+            account_id = request.form.get("account_id")
+            role = request.form.get("role")
+
+            connection = get_connection()
+            with connection:
+                with connection.cursor() as cursor:
                     cursor.execute(
-                        f"UPDATE {ACCOUNTS_TABLE} SET username = %s WHERE account_id = %s",
-                        (username, account_id),
+                        f"""UPDATE {ACCOUNTS_TABLE}
+                            SET role = %s
+                            WHERE account_id = %s""",
+                        (
+                            role, account_id
+                        ),
                     )
                     connection.commit()
-                    return redirect(url_for("manage_accounts", created="1"))
+                    return redirect(url_for("manage_accounts"))
 
     connection = get_connection()
     with connection:
