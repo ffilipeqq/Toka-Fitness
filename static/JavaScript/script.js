@@ -7,7 +7,6 @@ document.querySelectorAll('[data-shell]').forEach(function (s) {
 
 // Manage accounts
 document.querySelectorAll('.db10').forEach(function (s) {
-    s.querySelectorAll('.rm').forEach(function (b) { b.addEventListener('click', function () { var li = b.closest('li'); li.remove() }) });
     var q = s.querySelector('.ls input[type=search]'); q.addEventListener('input', function () { var t = q.value.toLowerCase(); s.querySelectorAll('.ls li').forEach(function (li) { li.hidden = t && li.textContent.toLowerCase().indexOf(t) < 0 }) });
     var c = s.querySelector('.cp'); c.addEventListener('click', function () { (navigator.clipboard ? navigator.clipboard.writeText('https://' + s.querySelector('code').textContent) : Promise.reject()).catch(function () { }).finally(function () { c.lastChild.textContent = ' Copied' }) })
 });
