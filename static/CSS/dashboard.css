@@ -1,7 +1,7 @@
 /* bs-scoped */
     .bs-dashboard-01 {
-      --bs-brand: #4f46e5;
-      --bs-brand-ink: #ffffff;
+      --bs-brand: var(--brand);
+      --bs-brand-ink: var(--brand-ink);
       --bs-ink: #0f172a;
       --bs-muted: #64748b;
       --bs-line: #e2e8f0;
@@ -307,175 +307,18 @@
     }
 
     .db1 {
-      display: grid;
-      grid-template-columns: 248px 1fr;
-      min-height: 100vh;
-      background: #f6f7f9
-    }
-
-    .db1 .sb {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      background: #fff;
-      border-right: 1px solid var(--bs-line);
-      padding: 18px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px
-    }
-
-    .db1 .sbh {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 6px
-    }
-
-    .db1 .cls {
-      display: none
-    }
-
-    .db1 nav {
-      display: grid;
-      gap: 2px
-    }
-
-    .db1 nav a {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 9px;
-      color: var(--bs-muted);
-      font-weight: 500
-    }
-
-    .db1 nav a:hover {
-      background: var(--bs-soft);
-      color: var(--bs-ink)
-    }
-
-    .db1 nav a[aria-current] {
-      background: color-mix(in srgb, var(--bs-brand) 10%, #fff);
-      color: var(--bs-brand);
-      font-weight: 600
-    }
-
-    .db1 nav em {
-      margin-left: auto;
-      font-style: normal;
-      font-size: 11.5px;
-      font-weight: 700;
-      background: var(--bs-brand);
-      color: #fff;
-      border-radius: 999px;
-      padding: 1px 7px
-    }
-
-    .db1 .up-card {
-      margin-top: auto;
-      padding: 16px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #eef2ff, #faf5ff);
-      display: grid;
-      gap: 8px
-    }
-
-    .db1 .up-card p {
-      color: var(--bs-muted);
-      font-size: 13px
-    }
-
-    .db1 .up-card .sbtn {
-      justify-self: start
-    }
-
-    .db1 .scrim {
-      display: none
-    }
-
-    .db1 .tb {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      height: 64px;
-      padding: 0 24px;
-      background: rgba(255, 255, 255, .85);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--bs-line)
-    }
-
-    .db1 .mn {
-      display: none
-    }
-
-    .db1 .srch {
-      flex: 1;
-      max-width: 420px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      height: 40px;
-      padding: 0 10px;
-      border: 1px solid var(--bs-line);
-      border-radius: 10px;
-      background: #fff;
-      color: var(--bs-muted)
-    }
-
-    .db1 .srch input {
-      flex: 1;
-      min-width: 0;
-      height: 100%;
-      border: 0;
-      background: none;
-      font-size: 14px;
-      color: var(--bs-ink)
-    }
-
-    .db1 .srch input:focus {
-      outline: none
-    }
-
-    .db1 .srch:focus-within {
-      border-color: var(--bs-brand)
-    }
-
-    .db1 kbd {
-      font: inherit;
-      font-size: 11.5px;
-      border: 1px solid var(--bs-line);
-      border-radius: 5px;
-      padding: 1px 6px
-    }
-
-    .db1 .tb>.ib:nth-last-of-type(1) {
-      margin-left: auto;
-      position: relative
-    }
-
-    .db1 .dot {
-      position: absolute;
-      top: 7px;
-      right: 8px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #ef4444;
-      border: 1.5px solid #fff
+      min-height: calc(100vh - 64px);
+      background: var(--page-bg)
     }
 
     .db1 .ct {
-      padding: 24px;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
-      max-width: 1280px
+      gap: 18px
     }
 
     .db1 .ph {
@@ -681,60 +524,7 @@
       }
     }
 
-    @media(max-width:900px) {
-      .db1 {
-        grid-template-columns: minmax(0, 1fr)
-      }
-
-      .db1 .main {
-        min-width: 0
-      }
-
-      .db1 .sb {
-        position: fixed;
-        left: 0;
-        top: 0;
-        z-index: 20;
-        width: 280px;
-        transform: translateX(-100%);
-        visibility: hidden;
-        transition: transform .25s, visibility 0s .25s;
-        box-shadow: 20px 0 40px rgba(0, 0, 0, .15)
-      }
-
-      .db1.open .sb {
-        transform: none;
-        visibility: visible;
-        transition: transform .25s
-      }
-
-      .db1 .cls,
-      .db1 .mn {
-        display: inline-grid
-      }
-
-      .db1.open .scrim {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 15;
-        background: rgba(15, 23, 42, .4)
-      }
-
-      .db1 kbd {
-        display: none
-      }
-    }
-
     @media(max-width:560px) {
-      .db1 .tb {
-        padding: 0 14px
-      }
-
-      .db1 .ct {
-        padding: 16px 14px
-      }
-
       .db1 .kpis {
         gap: 10px
       }

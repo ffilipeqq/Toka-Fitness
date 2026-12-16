@@ -1,7 +1,7 @@
     /* bs-scoped */
     .bs-dashboard-03 {
-      --bs-brand: #4f46e5;
-      --bs-brand-ink: #ffffff;
+      --bs-brand: var(--brand);
+      --bs-brand-ink: var(--brand-ink);
       --bs-ink: #0f172a;
       --bs-muted: #64748b;
       --bs-line: #e2e8f0;
@@ -307,9 +307,8 @@
     }
 
     .db3 {
-      --bs-brand: #0ea5e9;
       padding: 40px 0;
-      background: #f6f7f9;
+      background: var(--page-bg);
       min-height: 100vh
     }
 
