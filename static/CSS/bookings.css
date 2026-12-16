@@ -341,6 +341,7 @@
 
     .db12 .acts {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px
     }
 

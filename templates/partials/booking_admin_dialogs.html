@@ -1,0 +1,45 @@
+<dialog
+  class="booking-dialog admin-dialog"
+  id="new-activity-dialog"
+  data-open-on-load="{{ 'true' if activity_error else 'false' }}"
+  aria-labelledby="new-activity-title"
+>
+  <div class="booking-dialog-head">
+    <div>
+      <h2 id="new-activity-title">Create an activity</h2>
+      <p>Add an activity and its session duration.</p>
+    </div>
+    <button class="ib" type="button" data-close-admin-dialog aria-label="Close dialog">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  {% if activity_error %}
+  <p class="booking-error" role="alert">{{ activity_error }}</p>
+  {% endif %}
+  <form method="post" class="booking-form">
+    <label for="activity-name">Activity name</label>
+    <input
+      id="activity-name"
+      name="activity_name"
+      type="text"
+      value="{{ activity_form.activity_name }}"
+      required
+    />
+
+    <label for="activity-duration">Duration in minutes</label>
+    <input
+      id="activity-duration"
+      name="duration_minutes"
+      type="number"
+      min="1"
+      step="1"
+      value="{{ activity_form.duration_minutes }}"
+      required
+    />
+
+    <div class="booking-form-actions">
+      <button class="sbtn" type="button" data-close-admin-dialog>Cancel</button>
+      <button class="sbtn pri" type="submit" name="action" value="create_activity">Create activity</button>
+    </div>
+  </form>
+</dialog>

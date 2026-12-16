@@ -7,7 +7,7 @@
   <div class="booking-dialog-head">
     <div>
       <h2 id="booking-dialog-title">New booking</h2>
-      <p>Choose an activity, future date, and available time.</p>
+      <p>Choose a future date, available time, and activity.</p>
     </div>
     <button class="ib" type="button" data-close-booking aria-label="Close dialog">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -38,17 +38,6 @@
     />
     {% endif %}
 
-    <label for="booking-activity">Activity</label>
-    <select id="booking-activity" name="activity_id" required>
-      <option value="" {% if not booking_form.activity_id %}selected{% endif %}>Choose an activity</option>
-      {% for activity in activities %}
-      <option
-        value="{{ activity.activity_id }}"
-        {% if booking_form.activity_id == activity.activity_id|string %}selected{% endif %}
-      >{{ activity.activity_name }} · {{ activity.duration_minutes }} min</option>
-      {% endfor %}
-    </select>
-
     <label for="booking-date">Date</label>
     <input
       id="booking-date"
@@ -61,21 +50,32 @@
 
     <label for="booking-slot">Available time</label>
     <select id="booking-slot" name="slot_id" required>
-      <option value="" {% if not booking_form.slot_id %}selected{% endif %}>Select an activity and date first</option>
+      <option value="" {% if not booking_form.slot_id %}selected{% endif %}>Select a date first</option>
       {% for slot in available_slots %}
       <option
         value="{{ slot.slot_id }}"
-        data-activity-id="{{ slot.activity_id }}"
+        data-activity-id="{{ slot.activity_id if slot.activity_id is not none else '' }}"
         data-date="{{ slot.slot_date.isoformat() }}"
         {% if booking_form.slot_id == slot.slot_id|string %}selected{% endif %}
       >{{ slot.start_time.strftime("%H:%M") }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="booking-activity">Activity</label>
+    <select id="booking-activity" name="activity_id" required>
+      <option value="" {% if not booking_form.activity_id %}selected{% endif %}>Choose an activity</option>
+      {% for activity in activities %}
+      <option
+        value="{{ activity.activity_id }}"
+        {% if booking_form.activity_id == activity.activity_id|string %}selected{% endif %}
+      >{{ activity.activity_name }} · {{ activity.duration_minutes }} min</option>
       {% endfor %}
     </select>
     <p class="booking-help">Only future times that are not already booked can be selected.</p>
 
     <div class="booking-form-actions">
       <button class="sbtn" type="button" data-close-booking>Cancel</button>
-      <button class="sbtn pri" type="submit">Create booking</button>
+      <button class="sbtn pri" type="submit" name="action" value="create_booking">Create booking</button>
     </div>
   </form>
 </dialog>

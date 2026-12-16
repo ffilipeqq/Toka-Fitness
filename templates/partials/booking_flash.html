@@ -3,3 +3,6 @@
     <p class="booking-flash {{ category }}" role="status">{{ message }}</p>
   {% endfor %}
 {% endwith %}
+{% if slot_generation_error %}
+  <p class="booking-error" role="alert">{{ slot_generation_error }}</p>
+{% endif %}
