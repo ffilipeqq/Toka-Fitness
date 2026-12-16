@@ -28,28 +28,20 @@
         {% include "partials/booking_flash.html" %}
         <div class="hd">
           <div>
-            <span class="loc"
-              ><svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="6" cy="6" r="3" />
-                <circle cx="6" cy="18" r="3" />
-                <path d="M8.5 7.5L20 18M8.5 16.5L20 6" />
-              </svg>
-              ToKa Fitness</span
-            >
             <h2>Bookings</h2>
             <p>{{ today_label }}</p>
           </div>
           <div class="acts">
+            <button
+              class="sbtn"
+              type="button"
+              data-open-activity
+              aria-haspopup="dialog"
+              aria-controls="new-activity-dialog"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              New activity
+            </button>
             <button
               class="sbtn pri"
               type="button"
@@ -229,6 +221,7 @@
         </div>
       </div>
       {% include "partials/booking_dialog.html" %}
+      {% include "partials/booking_admin_dialogs.html" %}
         </section>
       </main>
     </div>

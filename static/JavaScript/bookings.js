@@ -1,4 +1,28 @@
 document.addEventListener("DOMContentLoaded", function () {
+  function setupDialog(dialog, openSelector, closeSelector) {
+    if (!dialog) return;
+
+    document.querySelectorAll(openSelector).forEach(function (button) {
+      button.addEventListener("click", function () {
+        dialog.showModal();
+      });
+    });
+
+    dialog.querySelectorAll(closeSelector).forEach(function (button) {
+      button.addEventListener("click", function () {
+        dialog.close();
+      });
+    });
+
+    if (dialog.dataset.openOnLoad === "true") dialog.showModal();
+  }
+
+  setupDialog(
+    document.getElementById("new-activity-dialog"),
+    "[data-open-activity]",
+    "[data-close-admin-dialog]"
+  );
+
   var dialog = document.getElementById("new-booking-dialog");
   if (!dialog) return;
 
@@ -15,8 +39,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     slotOptions.forEach(function (option) {
       var available =
-        option.dataset.activityId === activityId &&
-        option.dataset.date === selectedDate;
+        option.dataset.date === selectedDate &&
+        (!activityId ||
+          !option.dataset.activityId ||
+          option.dataset.activityId === activityId);
       option.hidden = !available;
       option.disabled = !available;
       if (available) count++;
@@ -30,7 +56,9 @@ document.addEventListener("DOMContentLoaded", function () {
     slotSelect.disabled = count === 0;
     placeholder.textContent = count
       ? "Select an available time"
-      : "No available times for this activity and date";
+      : selectedDate
+        ? "No available times for this date and activity"
+        : "Select a date first";
   }
 
   document.querySelectorAll("[data-open-booking]").forEach(function (button) {

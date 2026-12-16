@@ -1,9 +1,9 @@
 import secrets
 import random
 import os
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
-from flask import Flask, redirect, render_template, request, url_for, session, flash
+from flask import Flask, abort, redirect, render_template, request, url_for, session, flash
 import pymysql
 
 from tools.sqlTools import get_connection
@@ -17,6 +17,15 @@ app.secret_key = os.environ["FLASK_SECRET_KEY"]
 # Const
 ACCOUNTS_TABLE = "accounts"
 ACCOUNT_ROLES = {"Staff", "Admin", "Member", "User"}
+SLOT_GENERATION_TIMES = (
+    time(8, 0),
+    time(10, 0),
+    time(12, 0),
+    time(15, 0),
+    time(17, 0),
+)
+SLOT_GENERATION_DAYS = frozenset(range(6))
+SLOT_GENERATION_HORIZON_DAYS = 14
 ACCOUNT_COLORS = ["#5C768D", "#6B8E23", "#8F5B4A", "#7A6888", "#4A7C59", "#9E6B55", "#52796F", "#8C5E58", "#6C757D", "#7F6A93", "#4F6D7A", "#A06CD5", "#85754E", "#5B8266", "#965A6E", "#627264", "#7D7098", "#8E6E53", "#4E8098", "#786452"]
 
 
@@ -82,14 +91,132 @@ def ensure_profile_in_session():
         session["last_name"] = profile["last_name"]
         session["color"] = profile["color"]
 
+def create_activity_from_form():
+    activity_name = clean_text(request.form.get("activity_name", ""))
+    try:
+        duration_minutes = int(request.form.get("duration_minutes", ""))
+    except ValueError:
+        return "Enter a valid activity duration in minutes."
+
+    if not activity_name:
+        return "Enter an activity name."
+    if duration_minutes < 1:
+        return "Activity duration must be at least one minute."
+
+    connection = get_connection()
+    error = None
+    try:
+        connection.begin()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT activity_id FROM activities WHERE activity_name = %s LIMIT 1",
+                (activity_name,),
+            )
+            if cursor.fetchone():
+                error = "An activity with that name already exists."
+            else:
+                cursor.execute(
+                    """INSERT INTO activities (activity_name, duration_minutes)
+                       VALUES (%s, %s)""",
+                    (activity_name, duration_minutes),
+                )
+
+        if error:
+            connection.rollback()
+        else:
+            connection.commit()
+    except pymysql.MySQLError:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+    if not error:
+        flash("Activity created successfully.", "success")
+    return error
+
+def normalize_database_time(value):
+    if not isinstance(value, timedelta):
+        return value
+    if value.days != 0:
+        raise ValueError("Database slot time must be within a single day.")
+    return time(
+        value.seconds // 3600,
+        (value.seconds // 60) % 60,
+        value.seconds % 60,
+        value.microseconds,
+    )
+
+def ensure_future_time_slots():
+    today = date.today()
+    generated_dates = []
+    for offset in range(1, SLOT_GENERATION_HORIZON_DAYS + 1):
+        selected_date = today + timedelta(days=offset)
+        if selected_date.weekday() in SLOT_GENERATION_DAYS:
+            generated_dates.append(selected_date)
+    if not generated_dates:
+        return None
+
+    connection = get_connection()
+    try:
+        connection.begin()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT slot_date, start_time
+                   FROM activity_slots
+                   WHERE slot_date BETWEEN %s AND %s""",
+                (generated_dates[0], generated_dates[-1]),
+            )
+            existing_slots = {
+                (slot["slot_date"], normalize_database_time(slot["start_time"]))
+                for slot in cursor.fetchall()
+            }
+            new_slots = [
+                (slot_date, start_time)
+                for slot_date in generated_dates
+                for start_time in SLOT_GENERATION_TIMES
+                if (slot_date, start_time) not in existing_slots
+            ]
+
+            if new_slots:
+                cursor.executemany(
+                    """INSERT INTO activity_slots
+                           (activity_id, slot_date, start_time)
+                       VALUES (NULL, %s, %s)""",
+                    new_slots,
+                )
+
+        connection.commit()
+    except pymysql.err.IntegrityError as error:
+        connection.rollback()
+        if error.args and error.args[0] == 1048 and "activity_id" in str(error):
+            return (
+                "The database still requires an activity for every time slot. "
+                "Apply migrations/20261216_allow_unassigned_activity_slots.sql."
+            )
+        raise
+    except pymysql.MySQLError:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+    return None
+
 def render_bookings_page(template, endpoint):
     ensure_profile_in_session()
+    slot_generation_error = ensure_future_time_slots()
     booking_error = None
+    activity_error = None
     booking_form = {
         "username": clean_text(request.form.get("username", session.get("username", ""))),
         "activity_id": request.form.get("activity_id", ""),
         "slot_date": request.form.get("slot_date", ""),
         "slot_id": request.form.get("slot_id", ""),
+    }
+    activity_form = {
+        "activity_name": clean_text(request.form.get("activity_name", "")),
+        "duration_minutes": request.form.get("duration_minutes", ""),
     }
 
     if endpoint == "bookings" and session.get("account_id"):
@@ -101,71 +228,103 @@ def render_bookings_page(template, endpoint):
         if endpoint == "bookings_staff" and not is_staff():
             return redirect(url_for("login"))
 
-        try:
-            activity_id = int(booking_form["activity_id"])
-            slot_id = int(booking_form["slot_id"])
-            selected_date = date.fromisoformat(booking_form["slot_date"])
-        except ValueError:
-            booking_error = "Choose an activity, future date, and available time."
-        else:
-            if not booking_form["username"]:
-                booking_error = "Enter the member's username."
-            elif selected_date <= date.today():
-                booking_error = "Bookings must be for a future date."
+        action = request.form.get("action", "create_booking")
+        if action == "create_activity":
+            if endpoint != "bookings_staff" or not is_staff():
+                abort(403)
+
+            activity_error = create_activity_from_form()
+            if not activity_error:
+                return redirect(url_for(endpoint))
+        elif action == "create_booking":
+            try:
+                activity_id = int(booking_form["activity_id"])
+                slot_id = int(booking_form["slot_id"])
+                selected_date = date.fromisoformat(booking_form["slot_date"])
+            except ValueError:
+                booking_error = "Choose an activity, future date, and available time."
             else:
-                connection = get_connection()
-                try:
-                    connection.begin()
-                    with connection.cursor() as cursor:
-                        if endpoint == "bookings":
-                            account = {"account_id": session["account_id"]}
-                        else:
-                            cursor.execute(
-                                f"SELECT account_id FROM {ACCOUNTS_TABLE} WHERE username = %s",
-                                (booking_form["username"],),
-                            )
-                            account = cursor.fetchone()
-
-                        cursor.execute(
-                            """SELECT slot_id
-                               FROM activity_slots
-                               WHERE slot_id = %s
-                                 AND activity_id = %s
-                                 AND slot_date = %s
-                                 AND slot_date > CURDATE()
-                               FOR UPDATE""",
-                            (slot_id, activity_id, selected_date),
-                        )
-                        slot = cursor.fetchone()
-
-                        if not account:
-                            booking_error = "No account was found for that username."
-                        elif not slot:
-                            booking_error = "That activity, date, and time is no longer available."
-                        else:
-                            cursor.execute(
-                                "SELECT booking_id FROM bookings WHERE slot_id = %s LIMIT 1",
-                                (slot_id,),
-                            )
-                            if cursor.fetchone():
-                                booking_error = "That time has already been booked."
+                if not booking_form["username"]:
+                    booking_error = "Enter the member's username."
+                elif selected_date <= date.today():
+                    booking_error = "Bookings must be for a future date."
+                else:
+                    connection = get_connection()
+                    try:
+                        connection.begin()
+                        with connection.cursor() as cursor:
+                            if endpoint == "bookings":
+                                account = {"account_id": session["account_id"]}
                             else:
                                 cursor.execute(
-                                    """INSERT INTO bookings (account_id, slot_id)
-                                       VALUES (%s, %s)""",
-                                    (account["account_id"], slot_id),
+                                    f"SELECT account_id FROM {ACCOUNTS_TABLE} WHERE username = %s",
+                                    (booking_form["username"],),
                                 )
+                                account = cursor.fetchone()
 
-                    if booking_error:
-                        connection.rollback()
-                    else:
-                        connection.commit()
-                finally:
-                    connection.close()
+                            cursor.execute(
+                                "SELECT activity_id FROM activities WHERE activity_id = %s",
+                                (activity_id,),
+                            )
+                            activity = cursor.fetchone()
 
-                if not booking_error:
-                    flash("Booking created successfully.", "success")
-                    return redirect(url_for(endpoint))
+                            cursor.execute(
+                                """SELECT slot_id, activity_id
+                                   FROM activity_slots
+                                   WHERE slot_id = %s
+                                     AND slot_date = %s
+                                     AND slot_date > CURDATE()
+                                   FOR UPDATE""",
+                                (slot_id, selected_date),
+                            )
+                            slot = cursor.fetchone()
+
+                            if not account:
+                                booking_error = "No account was found for that username."
+                            elif not activity:
+                                booking_error = "Choose an existing activity."
+                            elif not slot:
+                                booking_error = "That activity, date, and time is no longer available."
+                            elif slot["activity_id"] is not None and slot["activity_id"] != activity_id:
+                                booking_error = "That time slot is assigned to a different activity."
+                            else:
+                                cursor.execute(
+                                    "SELECT booking_id FROM bookings WHERE slot_id = %s LIMIT 1",
+                                    (slot_id,),
+                                )
+                                if cursor.fetchone():
+                                    booking_error = "That time has already been booked."
+                                else:
+                                    if slot["activity_id"] is None:
+                                        cursor.execute(
+                                            """UPDATE activity_slots
+                                               SET activity_id = %s
+                                               WHERE slot_id = %s
+                                                 AND activity_id IS NULL""",
+                                            (activity_id, slot_id),
+                                        )
+                                        if cursor.rowcount != 1:
+                                            booking_error = "That time slot is no longer available."
+
+                                    if not booking_error:
+                                        cursor.execute(
+                                            """INSERT INTO bookings (account_id, slot_id)
+                                               VALUES (%s, %s)""",
+                                            (account["account_id"], slot_id),
+                                        )
+
+                        if booking_error:
+                            connection.rollback()
+                        else:
+                            connection.commit()
+                    finally:
+                        connection.close()
+
+                    if not booking_error:
+                        flash("Booking created successfully.", "success")
+                        return redirect(url_for(endpoint))
+        else:
+            booking_error = "Choose a valid booking action."
 
     connection = get_connection()
     try:
@@ -179,9 +338,9 @@ def render_bookings_page(template, endpoint):
 
             cursor.execute(
                 """SELECT s.slot_id, s.activity_id, s.slot_date, s.start_time,
-                          a.activity_name
+                          COALESCE(a.activity_name, 'Unassigned time slot') AS activity_name
                    FROM activity_slots AS s
-                   JOIN activities AS a ON a.activity_id = s.activity_id
+                   LEFT JOIN activities AS a ON a.activity_id = s.activity_id
                    WHERE s.slot_date > CURDATE()
                      AND NOT EXISTS (
                          SELECT 1 FROM bookings AS b WHERE b.slot_id = s.slot_id
@@ -189,6 +348,8 @@ def render_bookings_page(template, endpoint):
                    ORDER BY s.slot_date, s.start_time"""
             )
             available_slots = cursor.fetchall()
+            for slot in available_slots:
+                slot["start_time"] = normalize_database_time(slot["start_time"])
 
             appointments_query = """SELECT b.booking_id, a.username, a.first_name, a.last_name,
                                            activity.activity_name, slot.slot_date, slot.start_time
@@ -206,6 +367,10 @@ def render_bookings_page(template, endpoint):
             appointments_query += " ORDER BY slot.slot_date, slot.start_time"
             cursor.execute(appointments_query, appointment_parameters)
             appointments = cursor.fetchall()
+            for appointment in appointments:
+                appointment["start_time"] = normalize_database_time(
+                    appointment["start_time"]
+                )
     finally:
         connection.close()
 
@@ -230,6 +395,9 @@ def render_bookings_page(template, endpoint):
         today_label=date.today().strftime("%A, %d %B %Y"),
         booking_error=booking_error,
         booking_form=booking_form,
+        slot_generation_error=slot_generation_error,
+        activity_error=activity_error,
+        activity_form=activity_form,
     )
 
 # ---- Flask Routes ----
