@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Toka Fitness · Log in</title>
+    <title>Sign in · ToKa Fitness</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,30 +12,53 @@
     />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/login.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flash-messages.css') }}" />
   </head>
 
   <body>
+    {% include "partials/flash_messages.html" %}
     <main class="login-page">
       <section class="login-card" aria-labelledby="login-title">
-        <span class="login-brand">Toka Fitness</span>
-        <h1 id="login-title">Welcome back</h1>
-        <p class="login-intro">Log in to continue to your account.</p>
+        <div class="login-brand">
+          <span>ToKa Fitness</span>
+        </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% for category, message in messages %}
-            <p class="login-message {{ category }}" role="alert">{{ message }}</p>
-          {% endfor %}
-        {% endwith %}
+        <div class="login-heading">
+          <h1 id="login-title">Welcome back!</h1>
+          <p>Let’s get you back to your fitness routine.</p>
+        </div>
 
         <form method="POST" class="login-form">
-          <label for="username">Username</label>
-          <input id="username" type="text" name="username" autocomplete="username" required />
+          <div class="login-field">
+            <label for="username">Username</label>
+            <input
+              id="username"
+              type="text"
+              name="username"
+              autocomplete="username"
+              placeholder="Your username"
+              required
+            />
+          </div>
 
-          <label for="password">Password</label>
-          <input id="password" type="password" name="password" autocomplete="current-password" required />
+          <div class="login-field">
+            <label for="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Your password"
+              required
+            />
+          </div>
 
-          <button type="submit">Log in</button>
+          <button type="submit">Sign in</button>
         </form>
+
+        <p class="login-signup">
+          New to ToKa? <a href="/signup">Create an account</a>
+        </p>
       </section>
     </main>
   </body>

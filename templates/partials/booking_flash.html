@@ -1,8 +1,0 @@
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% for category, message in messages %}
-    <p class="booking-flash {{ category }}" role="status">{{ message }}</p>
-  {% endfor %}
-{% endwith %}
-{% if slot_generation_error %}
-  <p class="booking-error" role="alert">{{ slot_generation_error }}</p>
-{% endif %}

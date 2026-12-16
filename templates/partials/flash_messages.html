@@ -1,0 +1,15 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages or (error is defined and error) or (slot_generation_error is defined and slot_generation_error) %}
+    <div class="app-flash-stack" aria-live="polite" aria-relevant="additions text">
+      {% for category, message in messages %}
+        <div class="app-flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+      {% endfor %}
+      {% if error is defined and error %}
+        <div class="app-flash error" role="alert">{{ error }}</div>
+      {% endif %}
+      {% if slot_generation_error is defined and slot_generation_error %}
+        <div class="app-flash error" role="alert">{{ slot_generation_error }}</div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endwith %}

@@ -1,0 +1,48 @@
+.app-flash-stack {
+  position: fixed;
+  z-index: 10000;
+  top: 76px;
+  right: 20px;
+  display: grid;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.app-flash {
+  padding: 13px 16px;
+  border: 1px solid #dbe2ea;
+  border-left: 4px solid #64748b;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 12px 36px rgb(15 23 42 / 20%);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.app-flash.success {
+  border-color: #bbf7d0;
+  border-left-color: #16a34a;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.app-flash.error {
+  border-color: #fecaca;
+  border-left-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+@media (max-width: 600px) {
+  .app-flash-stack {
+    top: 72px;
+    right: 12px;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 84px);
+  }
+}

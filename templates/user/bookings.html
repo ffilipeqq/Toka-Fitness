@@ -13,9 +13,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/bookings.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flash-messages.css') }}" />
   </head>
 
   <body>
+    {% include "partials/flash_messages.html" %}
     <div class="site-layout" data-shell>
       <aside class="site-sidebar sb" id="site-sidebar">
         {% include "partials/site_sidebar_content.html" %}
@@ -25,7 +27,6 @@
         {% include "partials/site_topbar.html" %}
         <section class="bs-dashboard-12 db12">
       <div class="bs-wrap">
-        {% include "partials/booking_flash.html" %}
         <div class="hd">
           <div>
             <span class="loc"
