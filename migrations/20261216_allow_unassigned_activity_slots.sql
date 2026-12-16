@@ -1,2 +1,0 @@
-ALTER TABLE activity_slots
-  MODIFY COLUMN activity_id INT(11) NULL DEFAULT NULL;

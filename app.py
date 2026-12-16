@@ -1,9 +1,12 @@
 import secrets
 import random
 import os
+import re
+import csv
+from io import StringIO
 from datetime import date, time, timedelta
 
-from flask import Flask, abort, redirect, render_template, request, url_for, session, flash
+from flask import Flask, Response, abort, redirect, render_template, request, url_for, session, flash
 import pymysql
 
 from tools.sqlTools import get_connection
@@ -146,6 +149,11 @@ def normalize_database_time(value):
         value.seconds % 60,
         value.microseconds,
     )
+
+def shift_month(month_start, offset):
+    month_index = month_start.year * 12 + month_start.month - 1 + offset
+    year, month_index = divmod(month_index, 12)
+    return date(year, month_index + 1, 1)
 
 def ensure_future_time_slots():
     today = date.today()
@@ -452,33 +460,201 @@ def dashboard():
         return redirect(url_for("login"))
 
     connection = get_connection()
-    with connection:
+    try:
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"""SELECT account_id, first_name, last_name, username, email, role, color
-                    FROM {ACCOUNTS_TABLE}
-                    ORDER BY account_id"""
-            )
-            accounts = cursor.fetchall()
-
             cursor.execute(
                 f"""SELECT first_name, last_name, color
                     FROM {ACCOUNTS_TABLE}
                     WHERE account_id = %s""",
-                    (session["account_id"]),
+                (session["account_id"],),
             )
             current_user = cursor.fetchone()
 
-    if current_user:
-        session["first_name"] = current_user["first_name"]
-        session["last_name"] = current_user["last_name"]
-        session["color"] = current_user["color"]
+            cursor.execute(
+                f"SELECT role, COUNT(*) AS account_count FROM {ACCOUNTS_TABLE} GROUP BY role"
+            )
+            role_counts = {
+                row["role"]: row["account_count"] for row in cursor.fetchall()
+            }
 
-    return render_template("user/dashboard.html",
-                           accounts=accounts,
-                           current_user=current_user,
-                           account_session=session["account_id"],
-                           account_username=session["username"])
+            cursor.execute("SELECT COUNT(*) AS activity_count FROM activities")
+            activity_count = cursor.fetchone()["activity_count"]
+
+            current_month_start = date.today().replace(day=1)
+            chart_start = shift_month(current_month_start, -5)
+            next_month_start = shift_month(current_month_start, 1)
+            cursor.execute(
+                """SELECT YEAR(slot.slot_date) AS booking_year,
+                          MONTH(slot.slot_date) AS booking_month,
+                          COUNT(*) AS booking_count
+                   FROM bookings AS booking
+                   JOIN activity_slots AS slot ON slot.slot_id = booking.slot_id
+                   WHERE slot.slot_date >= %s AND slot.slot_date < %s
+                   GROUP BY YEAR(slot.slot_date), MONTH(slot.slot_date)""",
+                (chart_start, next_month_start),
+            )
+            monthly_booking_counts = {
+                (row["booking_year"], row["booking_month"]): row["booking_count"]
+                for row in cursor.fetchall()
+            }
+
+            cursor.execute(
+                """SELECT booking.booking_id, account.account_id,
+                          account.first_name, account.last_name, account.username,
+                          account.color, slot.slot_date, slot.start_time,
+                          activity.activity_name, activity.duration_minutes
+                   FROM bookings AS booking
+                   JOIN accounts AS account ON account.account_id = booking.account_id
+                   JOIN activity_slots AS slot ON slot.slot_id = booking.slot_id
+                   JOIN activities AS activity
+                     ON activity.activity_id = slot.activity_id
+                   ORDER BY booking.booking_id DESC
+                   LIMIT 6"""
+            )
+            recent_bookings = cursor.fetchall()
+            for booking in recent_bookings:
+                booking["start_time"] = normalize_database_time(booking["start_time"])
+    finally:
+        connection.close()
+
+    if not current_user:
+        session.clear()
+        return redirect(url_for("login"))
+
+    session["first_name"] = current_user["first_name"]
+    session["last_name"] = current_user["last_name"]
+    session["color"] = current_user["color"]
+
+    member_count = role_counts.get("Member", 0)
+    free_user_count = role_counts.get("User", 0)
+    staff_count = role_counts.get("Staff", 0)
+    admin_count = role_counts.get("Admin", 0)
+
+    chart_months = []
+    for offset in range(-5, 1):
+        month_start = shift_month(current_month_start, offset)
+        count = monthly_booking_counts.get(
+            (month_start.year, month_start.month), 0
+        )
+        chart_months.append({"label": month_start.strftime("%b"), "count": count})
+
+    chart_maximum = max((month["count"] for month in chart_months), default=0)
+    chart_points = []
+    for index, month in enumerate(chart_months):
+        x = index * 640 / (len(chart_months) - 1)
+        y = 180 if not chart_maximum else 180 - month["count"] / chart_maximum * 150
+        chart_points.append(f"{x:.1f} {y:.1f}")
+    chart_line_path = "M " + " L ".join(chart_points)
+    chart_area_path = f"{chart_line_path} L 640 200 L 0 200 Z"
+
+    current_booking_count = chart_months[-1]["count"]
+    previous_booking_count = chart_months[-2]["count"]
+    if previous_booking_count == 0:
+        booking_trend = (
+            "First bookings this month"
+            if current_booking_count
+            else "No bookings last month"
+        )
+    elif current_booking_count == previous_booking_count:
+        booking_trend = "No change vs last month"
+    else:
+        difference = round(
+            abs(current_booking_count - previous_booking_count)
+            / previous_booking_count
+            * 100
+        )
+        direction = "up" if current_booking_count > previous_booking_count else "down"
+        booking_trend = f"{difference}% {direction} vs last month"
+
+    return render_template(
+        "user/dashboard.html",
+        current_user=current_user,
+        account_username=session["username"],
+        member_count=member_count,
+        free_user_count=free_user_count,
+        staff_count=staff_count,
+        admin_count=admin_count,
+        revenue_estimate=member_count * 20,
+        activity_count=activity_count,
+        current_booking_count=current_booking_count,
+        booking_trend=booking_trend,
+        chart_months=chart_months,
+        chart_line_path=chart_line_path,
+        chart_area_path=chart_area_path,
+        recent_bookings=recent_bookings,
+    )
+
+@app.route("/dashboard/export.csv")
+def dashboard_csv_export():
+    if not is_staff():
+        return redirect(url_for("login"))
+
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT booking.booking_id, account.account_id,
+                          account.first_name, account.last_name, account.username,
+                          account.role, slot.slot_date, slot.start_time,
+                          activity.activity_name, activity.duration_minutes
+                   FROM bookings AS booking
+                   JOIN accounts AS account ON account.account_id = booking.account_id
+                   JOIN activity_slots AS slot ON slot.slot_id = booking.slot_id
+                   JOIN activities AS activity
+                     ON activity.activity_id = slot.activity_id
+                   ORDER BY booking.booking_id DESC"""
+            )
+            bookings = cursor.fetchall()
+            for booking in bookings:
+                booking["start_time"] = normalize_database_time(booking["start_time"])
+    finally:
+        connection.close()
+
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(
+        (
+            "Booking ID",
+            "Account ID",
+            "First name",
+            "Last name",
+            "Username",
+            "Role",
+            "Session date",
+            "Start time",
+            "Activity",
+            "Duration (minutes)",
+        )
+    )
+    for booking in bookings:
+        values = (
+            booking["booking_id"],
+            booking["account_id"],
+            booking["first_name"],
+            booking["last_name"],
+            booking["username"],
+            booking["role"],
+            booking["slot_date"].isoformat(),
+            booking["start_time"].strftime("%H:%M"),
+            booking["activity_name"],
+            booking["duration_minutes"],
+        )
+        writer.writerow(
+            [
+                "'" + value
+                if isinstance(value, str)
+                and value.lstrip().startswith(("=", "+", "-", "@"))
+                else value
+                for value in values
+            ]
+        )
+
+    filename = f"toka-fitness-bookings-{date.today().isoformat()}.csv"
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 @app.route("/bookings", methods=["GET", "POST"])
 def bookings():
@@ -486,10 +662,150 @@ def bookings():
         return redirect(url_for("login"))
     return render_bookings_page("user/bookings.html", "bookings")
 
-@app.route("/settings")
+@app.route("/settings", methods=["GET", "POST"])
 def settings():
-    ensure_profile_in_session()
-    return render_template("user/settings.html")
+    if not session.get("account_id"):
+        return redirect(url_for("login"))
+
+    account_id = session["account_id"]
+    error = None
+    active_tab = "profile"
+    profile_form = None
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"""SELECT first_name, last_name, username, email, role, color, password
+                    FROM {ACCOUNTS_TABLE}
+                    WHERE account_id = %s""",
+                (account_id,),
+            )
+            account = cursor.fetchone()
+
+            if not account:
+                session.clear()
+                return redirect(url_for("login"))
+
+            if request.method == "POST":
+                action = request.form.get("action")
+                if action == "save_profile":
+                    active_tab = "profile"
+                    profile_form = {
+                        "first_name": clean_text(request.form.get("first_name", "")),
+                        "last_name": clean_text(request.form.get("last_name", "")),
+                        "username": clean_text(request.form.get("username", "")),
+                        "email": clean_text(request.form.get("email", "")).lower(),
+                        "color": request.form.get("color", ""),
+                    }
+                    if not all(
+                        profile_form[field]
+                        for field in ("first_name", "last_name", "username", "email", "color")
+                    ):
+                        error = "Complete all profile fields."
+                    elif len(profile_form["username"]) > 25 or any(
+                        character.isspace() for character in profile_form["username"]
+                    ):
+                        error = "Username must be 25 characters or fewer and contain no spaces."
+                    elif not re.fullmatch(
+                        r"[^@\s]+@[^@\s]+\.[^@\s]+", profile_form["email"]
+                    ):
+                        error = "Enter a valid email address."
+                    elif not re.fullmatch(r"#[0-9A-Fa-f]{6}", profile_form["color"]):
+                        error = "Choose a valid account color."
+                    else:
+                        cursor.execute(
+                            f"""SELECT account_id FROM {ACCOUNTS_TABLE}
+                                WHERE account_id <> %s
+                                  AND (username = %s OR email = %s)
+                                LIMIT 1""",
+                            (
+                                account_id,
+                                profile_form["username"],
+                                profile_form["email"],
+                            ),
+                        )
+                        if cursor.fetchone():
+                            error = "That username or email is already in use."
+                        else:
+                            try:
+                                connection.begin()
+                                cursor.execute(
+                                    f"""UPDATE {ACCOUNTS_TABLE}
+                                        SET first_name = %s, last_name = %s,
+                                            username = %s, email = %s, color = %s
+                                        WHERE account_id = %s""",
+                                    (
+                                        profile_form["first_name"],
+                                        profile_form["last_name"],
+                                        profile_form["username"],
+                                        profile_form["email"],
+                                        profile_form["color"],
+                                        account_id,
+                                    ),
+                                )
+                                connection.commit()
+                            except pymysql.err.IntegrityError:
+                                connection.rollback()
+                                error = "That username or email is already in use."
+                            except pymysql.MySQLError:
+                                connection.rollback()
+                                raise
+                            else:
+                                session["first_name"] = profile_form["first_name"]
+                                session["last_name"] = profile_form["last_name"]
+                                session["username"] = profile_form["username"]
+                                session["color"] = profile_form["color"]
+                                flash("Profile updated successfully.", "success")
+                                return redirect(url_for("settings"))
+                elif action == "change_password":
+                    active_tab = "security"
+                    current_password = request.form.get("current_password", "")
+                    new_password = request.form.get("new_password", "")
+                    confirm_password = request.form.get("confirm_password", "")
+                    if not current_password or not new_password or not confirm_password:
+                        error = "Complete all password fields."
+                    elif not check_password_hash(account["password"], current_password):
+                        error = "Current password is incorrect."
+                    elif new_password != confirm_password:
+                        error = "New passwords do not match."
+                    else:
+                        try:
+                            connection.begin()
+                            cursor.execute(
+                                f"UPDATE {ACCOUNTS_TABLE} SET password = %s WHERE account_id = %s",
+                                (generate_password_hash(new_password), account_id),
+                            )
+                            connection.commit()
+                        except pymysql.MySQLError:
+                            connection.rollback()
+                            raise
+                        flash("Password updated successfully.", "success")
+                        return redirect(url_for("settings"))
+                else:
+                    error = "Choose a valid settings action."
+    finally:
+        connection.close()
+
+    if profile_form is None:
+        profile_form = {
+            "first_name": account["first_name"],
+            "last_name": account["last_name"],
+            "username": account["username"],
+            "email": account["email"],
+            "color": account["color"],
+        }
+
+    account_profile = {
+        field: account[field]
+        for field in ("first_name", "last_name", "username", "email", "role", "color")
+    }
+    return render_template(
+        "user/settings.html",
+        account=account_profile,
+        profile_form=profile_form,
+        error=error,
+        active_tab=active_tab,
+    )
 
 # Staff
 

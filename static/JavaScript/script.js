@@ -36,8 +36,14 @@ document.querySelectorAll('[role="tablist"]').forEach(function (tl) {
     tabs.forEach(function (t, i) { t.addEventListener('click', function () { sel(t) }); t.addEventListener('keydown', function (e) { var k = e.key, n = null; if (k === 'ArrowRight' || k === 'ArrowDown') n = tabs[(i + 1) % tabs.length]; if (k === 'ArrowLeft' || k === 'ArrowUp') n = tabs[(i - 1 + tabs.length) % tabs.length]; if (k === 'Home') n = tabs[0]; if (k === 'End') n = tabs[tabs.length - 1]; if (n) { e.preventDefault(); sel(n); n.focus() } }) });
 });
 document.querySelectorAll('.db4 form').forEach(function (f) {
-    var bar = f.querySelector('.save'); f.addEventListener('input', function () { bar.hidden = false }); f.addEventListener('reset', function () { bar.hidden = true }); f.addEventListener('submit', function () { bar.hidden = true });
-    var ta = f.querySelector('textarea'), c = f.querySelector('.cnt'); ta.addEventListener('input', function () { c.textContent = ta.value.length + ' / 160' })
+    var bar = f.querySelector('.save');
+    if (bar) {
+        f.addEventListener('input', function () { bar.hidden = false });
+        f.addEventListener('reset', function () { bar.hidden = true });
+        f.addEventListener('submit', function () { bar.hidden = true });
+    }
+    var ta = f.querySelector('textarea'), c = f.querySelector('.cnt');
+    if (ta && c) ta.addEventListener('input', function () { c.textContent = ta.value.length + ' / 160' });
 });
 
 
