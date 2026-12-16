@@ -338,9 +338,21 @@
       color: var(--bs-muted)
     }
 
-    .db1 .acts {
+    .db1 .acts,
+    .db1 .export-controls {
       display: flex;
+      align-items: center;
       gap: 8px
+    }
+
+    .db1 .export-controls select {
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--bs-line);
+      border-radius: 9px;
+      background: #fff;
+      font: inherit;
+      color: var(--bs-ink)
     }
 
     .db1 .kpis {
@@ -524,6 +536,18 @@
       }
     }
 
+    @media(max-width:600px) {
+      .db1 .acts,
+      .db1 .export-controls {
+        width: 100%
+      }
+
+      .db1 .export-controls select {
+        flex: 1;
+        min-width: 0
+      }
+    }
+
     @media(max-width:560px) {
       .db1 .kpis {
         gap: 10px
@@ -537,9 +561,6 @@
         font-size: 20px
       }
 
-      .db1 .acts .sbtn:first-child {
-        display: none
-      }
     }
 
 

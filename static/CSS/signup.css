@@ -1,0 +1,36 @@
+.signup-page {
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+
+.signup-card {
+  width: min(100%, 480px);
+}
+
+.signup-card .login-brand {
+  margin-bottom: 20px;
+}
+
+.signup-card .login-heading {
+  margin-bottom: 19px;
+}
+
+.signup-card .login-heading h1 {
+  font-size: 25px;
+}
+
+.signup-form {
+  gap: 12px;
+}
+
+.signup-name-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 380px) {
+  .signup-name-fields {
+    grid-template-columns: 1fr;
+  }
+}

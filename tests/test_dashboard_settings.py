@@ -3,6 +3,7 @@ import unittest
 import csv
 from io import StringIO
 from datetime import date, time, timedelta
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 os.environ.setdefault("FLASK_SECRET_KEY", "dashboard-test-secret")
@@ -135,6 +136,45 @@ class FakeCursor:
             ]
         elif query.startswith("SELECT COUNT(*) AS activity_count"):
             self.result = {"activity_count": len(self.database.activities)}
+        elif query.startswith("SELECT COUNT(*) AS booking_count"):
+            start_date, end_date = parameters
+            self.result = {
+                "booking_count": sum(
+                    start_date
+                    <= self.database.slots[booking["slot_id"]]["slot_date"]
+                    < end_date
+                    for booking in self.database.bookings
+                )
+            }
+        elif query.startswith("SELECT COUNT(*) AS slot_count"):
+            self.result = {
+                "slot_count": sum(
+                    slot["slot_date"] > date.today()
+                    and not any(
+                        booking["slot_id"] == slot_id
+                        for booking in self.database.bookings
+                    )
+                    for slot_id, slot in self.database.slots.items()
+                )
+            }
+        elif query.startswith("SELECT activity_id, activity_name, duration_minutes"):
+            self.rows = list(self.database.activities)
+        elif query.startswith("SELECT account_id, first_name, last_name, username"):
+            self.rows = [
+                {
+                    key: account[key]
+                    for key in (
+                        "account_id",
+                        "first_name",
+                        "last_name",
+                        "username",
+                        "email",
+                        "role",
+                        "color",
+                    )
+                }
+                for account in self.database.accounts.values()
+            ]
         elif query.startswith("SELECT YEAR(slot.slot_date)"):
             start_date, end_date = parameters
             counts = {}
@@ -184,6 +224,29 @@ class FakeCursor:
         elif query.startswith("SELECT first_name, last_name, username, email, role, color, password"):
             account = self.database.accounts.get(parameters[0])
             self.result = dict(account) if account else None
+        elif query.startswith("SELECT account_id FROM accounts WHERE username = %s OR email = %s"):
+            username, email = parameters
+            self.result = next(
+                (
+                    {"account_id": account["account_id"]}
+                    for account in self.database.accounts.values()
+                    if account["username"] == username or account["email"] == email
+                ),
+                None,
+            )
+        elif query.startswith("INSERT INTO accounts"):
+            first_name, last_name, username, email, password, role, color = parameters
+            account_id = max(self.database.accounts) + 1
+            self.database.accounts[account_id] = {
+                "account_id": account_id,
+                "first_name": first_name,
+                "last_name": last_name,
+                "username": username,
+                "email": email,
+                "password": password,
+                "role": role,
+                "color": color,
+            }
         elif query.startswith("SELECT account_id FROM accounts"):
             account_id, username, email = parameters
             self.result = next(
@@ -235,6 +298,13 @@ class DashboardSettingsTests(unittest.TestCase):
         self.connection_patch.start()
         self.addCleanup(self.connection_patch.stop)
         application.app.config.update(TESTING=True, SECRET_KEY="dashboard-test-secret")
+        self.export_directory = TemporaryDirectory()
+        self.addCleanup(self.export_directory.cleanup)
+        self.export_directory_patch = patch.object(
+            application, "EXPORT_DIR", self.export_directory.name
+        )
+        self.export_directory_patch.start()
+        self.addCleanup(self.export_directory_patch.stop)
 
     def admin_client(self):
         client = application.app.test_client()
@@ -248,6 +318,51 @@ class DashboardSettingsTests(unittest.TestCase):
                 color="#123456",
             )
         return client
+
+    def test_signup_creates_user_account_and_rejects_duplicate_email(self):
+            client = application.app.test_client()
+
+            response = client.get("/signup")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b'name="confirm_password"', response.data)
+            self.assertIn(b'href="/login"', response.data)
+
+            response = client.post(
+                "/signup",
+                data={
+                    "first_name": "Nora",
+                    "last_name": "Member",
+                    "username": "noram",
+                    "email": "Nora@example.com",
+                    "password": "secure-password",
+                    "confirm_password": "secure-password",
+                    "role": "Admin",
+                },
+                follow_redirects=True,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"Your account has been created. You can sign in now.", response.data)
+            created_account = self.database.accounts[5]
+            self.assertEqual(created_account["role"], "User")
+            self.assertEqual(created_account["email"], "nora@example.com")
+            self.assertTrue(
+                check_password_hash(created_account["password"], "secure-password")
+            )
+
+            response = client.post(
+                "/signup",
+                data={
+                    "first_name": "Another",
+                    "last_name": "Person",
+                    "username": "anotherperson",
+                    "email": "nora@example.com",
+                    "password": "another-password",
+                    "confirm_password": "another-password",
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(b"That username or email is already in use.", response.data)
+            self.assertEqual(len(self.database.accounts), 5)
 
     def test_overview_uses_database_counts_and_booking_history(self):
         response = self.admin_client().get("/dashboard")
@@ -263,50 +378,167 @@ class DashboardSettingsTests(unittest.TestCase):
         self.assertIn(b"Recent bookings", response.data)
         self.assertIn(b"Yoga", response.data)
         self.assertIn(b"Mia Member", response.data)
-        self.assertIn(b"/dashboard/export.csv", response.data)
+        self.assertIn(b"Choose CSV data", response.data)
+        self.assertIn(b"Download CSV", response.data)
+        self.assertNotIn(b"CSV export", response.data)
+        self.assertNotIn(b"Delete saved CSV", response.data)
 
-    def test_dashboard_csv_exports_all_booking_rows_with_headers(self):
-        self.database.accounts[2]["first_name"] = "=Mia"
-        response = self.admin_client().get("/dashboard/export.csv")
+    def test_activity_export_download_delete_and_regenerate_without_preview(self):
+        client = self.admin_client()
+        dashboard_response = client.get("/dashboard")
+        self.assertEqual(dashboard_response.status_code, 200)
+        self.assertIn(b"Choose CSV data", dashboard_response.data)
+        self.assertIn(b"Download CSV", dashboard_response.data)
+        self.assertNotIn(b"CSV preview", dashboard_response.data)
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.mimetype, "text/csv")
-        self.assertIn(
-            'attachment; filename="toka-fitness-bookings-',
-            response.headers["Content-Disposition"],
+        response = client.post(
+            "/dashboard/exports",
+            data={"action": "download", "dataset": "activities"},
+            follow_redirects=True,
         )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Activity catalog CSV is downloading.", response.data)
+        self.assertIn(b'class="app-flash-stack"', response.data)
+        self.assertIn(b"/dashboard/exports/activities/download", response.data)
 
-        rows = list(csv.reader(StringIO(response.get_data(as_text=True))))
+        activity_export_path = application.export_file_path("activities")
+        self.assertTrue(os.path.isfile(activity_export_path))
+        with open(activity_export_path, newline="", encoding="utf-8") as export_file:
+            rows = list(csv.reader(export_file))
         self.assertEqual(
             rows[0],
+            ["id", "name", "activity", "duration_minutes"],
+        )
+        self.assertEqual(
+            rows[1:],
             [
-                "Booking ID",
-                "Account ID",
-                "First name",
-                "Last name",
-                "Username",
-                "Role",
-                "Session date",
-                "Start time",
-                "Activity",
-                "Duration (minutes)",
+                ["1", "Yoga", "Yoga", "45"],
+                ["2", "Walking", "Walking", "30"],
             ],
         )
-        self.assertEqual(len(rows), len(self.database.bookings) + 1)
-        self.assertEqual(rows[1][4], "miam2")
-        self.assertEqual(rows[1][2], "'=Mia")
-        self.assertEqual(rows[1][7], "12:00")
-        self.assertEqual(rows[1][8], "Yoga")
+        response = client.get("/dashboard/exports/activities/download")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(csv.reader(StringIO(response.get_data(as_text=True)))),
+            rows,
+        )
 
-    def test_members_cannot_download_dashboard_csv(self):
+        response = client.get("/dashboard?export=activities")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Download CSV", response.data)
+        self.assertNotIn(b"CSV preview", response.data)
+
+        response = client.post(
+            "/dashboard/exports",
+            data={"action": "delete", "dataset": "activities"},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(os.path.exists(activity_export_path))
+
+        response = client.get("/dashboard?export=activities")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Download CSV", response.data)
+
+        response = client.get(
+            "/dashboard/exports/activities/download",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(b"CSV preview", response.data)
+
+        response = client.post(
+            "/dashboard/exports",
+            data={"action": "download", "dataset": "activities"},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Activity catalog CSV is downloading.", response.data)
+        self.assertTrue(os.path.isfile(activity_export_path))
+
+    def test_overview_export_includes_estimated_revenue_and_related_counts(self):
+        response = self.admin_client().post(
+            "/dashboard/exports",
+            data={"action": "generate", "dataset": "overview"},
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        with open(
+            application.export_file_path("overview"),
+            newline="",
+            encoding="utf-8",
+        ) as export_file:
+            rows = dict(csv.reader(export_file))
+        self.assertEqual(rows["estimated_monthly_revenue_gbp"], "20")
+        self.assertEqual(rows["member_accounts"], "1")
+        self.assertEqual(rows["activity_types"], "2")
+        self.assertEqual(rows["bookings_scheduled_this_month"], "2")
+
+    def test_account_export_omits_password_hashes_and_downloads_saved_file(self):
+        client = self.admin_client()
+        response = client.post(
+            "/dashboard/exports",
+            data={"action": "generate", "dataset": "accounts"},
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Choose CSV data", response.data)
+        self.assertIn(b"Download CSV", response.data)
+        self.assertNotIn(b"CSV preview", response.data)
+
+        response = client.get("/dashboard/exports/accounts/download")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "text/csv")
+        rows = list(csv.reader(StringIO(response.get_data(as_text=True))))
+        self.assertIn("ada@example.com", [row[4] for row in rows[1:]])
+        self.assertEqual(
+            rows[0],
+            ["id", "first_name", "last_name", "username", "email", "role", "color"],
+        )
+        self.assertEqual(len(rows), len(self.database.accounts) + 1)
+        self.assertNotIn("password", rows[0])
+
+    def test_only_admin_can_delete_known_export_files(self):
+        staff_client = application.app.test_client()
+        with staff_client.session_transaction() as session:
+            session.update(account_id=4, username="sams4", role="Staff")
+
+        staff_client.post(
+            "/dashboard/exports",
+            data={"action": "generate", "dataset": "activities"},
+        )
+        activity_export_path = application.export_file_path("activities")
+        self.assertTrue(os.path.isfile(activity_export_path))
+
+        response = staff_client.post(
+            "/dashboard/exports",
+            data={"action": "delete", "dataset": "activities"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(os.path.isfile(activity_export_path))
+
+        sentinel_path = os.path.join(self.export_directory.name, "sentinel.txt")
+        with open(sentinel_path, "w", encoding="utf-8") as sentinel_file:
+            sentinel_file.write("keep")
+        response = self.admin_client().post(
+            "/dashboard/exports",
+            data={"action": "delete", "dataset": "../sentinel.txt"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(os.path.isfile(sentinel_path))
+
+    def test_members_cannot_download_or_generate_dashboard_csv(self):
         client = application.app.test_client()
         with client.session_transaction() as session:
             session.update(account_id=2, username="miam2", role="Member")
 
-        response = client.get("/dashboard/export.csv")
-
+        response = client.get("/dashboard/exports/bookings/download")
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login", response.location)
+        response = client.post("/dashboard/exports", data={"dataset": "activities", "action": "generate"})
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(os.path.exists(application.export_file_path("activities")))
 
     def test_profile_settings_load_and_save_database_fields_without_changing_role(self):
         client = self.admin_client()

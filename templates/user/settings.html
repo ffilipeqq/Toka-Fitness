@@ -13,9 +13,11 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='CSS/settings.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flash-messages.css') }}" />
   </head>
 
   <body>
+    {% include "partials/flash_messages.html" %}
     <div class="site-layout" data-shell>
       <aside class="site-sidebar sb" id="site-sidebar">
         {% include "partials/site_sidebar_content.html" %}
@@ -26,15 +28,6 @@
         <section class="bs-dashboard-04 db4">
           <div class="bs-wrap">
             <h2>Settings</h2>
-            {% with messages = get_flashed_messages(with_categories=true) %}
-              {% for category, message in messages %}
-              <p class="settings-message {{ category }}" role="status">{{ message }}</p>
-              {% endfor %}
-            {% endwith %}
-            {% if error %}
-            <p class="settings-message error" role="alert">{{ error }}</p>
-            {% endif %}
-
             <div class="lay">
               <div class="tabs" role="tablist" aria-label="Settings" aria-orientation="vertical">
                 <button

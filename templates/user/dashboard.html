@@ -22,9 +22,11 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/navbar.css') }}"
     />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flash-messages.css') }}" />
   </head>
 
   <body>
+    {% include "partials/flash_messages.html" %}
     <div class="site-layout" data-shell>
       <aside class="site-sidebar sb" id="site-sidebar">
         {% include "partials/site_sidebar_content.html" %}
@@ -40,10 +42,17 @@
               <p>Current ToKa Fitness statistics.</p>
             </div>
             <div class="acts">
-              <a class="sbtn pri" href="{{ url_for('dashboard_csv_export') }}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16" /></svg>
-                Export CSV
-              </a>
+              <form class="export-controls" method="post" action="{{ url_for('dashboard_exports') }}">
+                <label class="bs-sr" for="dashboard-export-dataset">Choose CSV data</label>
+                <select id="dashboard-export-dataset" name="dataset">
+                  {% for key, dataset in export_datasets.items() %}
+                  <option value="{{ key }}" {% if selected_export == key %}selected{% endif %}>{{ dataset.label }}</option>
+                  {% endfor %}
+                </select>
+                <button class="sbtn pri" type="submit" name="action" value="download">
+                  Download CSV
+                </button>
+              </form>
             </div>
           </div>
 
@@ -211,5 +220,22 @@
       </main>
     </div>
     <script src="{{ url_for('static', filename='JavaScript/script.js') }}"></script>
+    {% if download_dataset %}
+    <script>
+      (function () {
+        var link = document.createElement("a");
+        link.href = {{ url_for("dashboard_export_download", dataset=download_dataset)|tojson }};
+        link.hidden = true;
+        document.body.appendChild(link);
+        window.history.replaceState(
+          null,
+          "",
+          {{ url_for("dashboard", export=selected_export)|tojson }}
+        );
+        link.click();
+        link.remove();
+      })();
+    </script>
+    {% endif %}
   </body>
 </html>
