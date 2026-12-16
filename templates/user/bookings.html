@@ -10,12 +10,22 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/bookings.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/bookings.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
   </head>
 
   <body>
-    <section class="bs-dashboard-12 db12">
+    <div class="site-layout" data-shell>
+      <aside class="site-sidebar sb" id="site-sidebar">
+        {% include "partials/site_sidebar_content.html" %}
+      </aside>
+      <div class="site-scrim scrim" data-close></div>
+      <main class="site-main">
+        {% include "partials/site_topbar.html" %}
+        <section class="bs-dashboard-12 db12">
       <div class="bs-wrap">
+        {% include "partials/booking_flash.html" %}
         <div class="hd">
           <div>
             <span class="loc"
@@ -34,28 +44,19 @@
                 <circle cx="6" cy="18" r="3" />
                 <path d="M8.5 7.5L20 18M8.5 16.5L20 6" />
               </svg>
-              Kite Barbers · Shoreditch</span
+              ToKa Fitness</span
             >
-            <h2>Thursday, 22 October</h2>
+            <h2>Bookings</h2>
+            <p>{{ today_label }}</p>
           </div>
           <div class="acts">
-            <button class="sbtn">
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="5" width="18" height="16" rx="2" />
-                <path d="M3 10h18M8 3v4M16 3v4" />
-              </svg>
-              Calendar</button
-            ><button class="sbtn pri">
+            <button
+              class="sbtn pri"
+              type="button"
+              data-open-booking
+              aria-haspopup="dialog"
+              aria-controls="new-booking-dialog"
+            >
               <svg
                 width="15"
                 height="15"
@@ -69,13 +70,12 @@
               >
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              New booking
-            </button>
+              New booking</button>
           </div>
         </div>
         <div class="kp">
           <div class="card k">
-            <span class="ki" style="--bs-c: #6366f1"
+            <span class="ki" style="--bs-c: var(--bs-brand)"
               ><svg
                 width="18"
                 height="18"
@@ -90,7 +90,7 @@
                 <rect x="3" y="5" width="18" height="16" rx="2" />
                 <path d="M3 10h18M8 3v4M16 3v4" /></svg
             ></span>
-            <div><small>Bookings today</small><b>18</b><span>6 left to come</span></div>
+            <div><small>Upcoming bookings</small><b>{{ upcoming_count }}</b><span>Future sessions</span></div>
           </div>
           <div class="card k">
             <span class="ki" style="--bs-c: #16a34a"
@@ -109,7 +109,7 @@
                   d="M12 2v20M17 6.5C17 4.5 15 3.5 12 3.5S7 5 7 7s2 3 5 3.5 5 1.5 5 3.5-2 3.5-5 3.5-5-1-5-3"
                 /></svg
             ></span>
-            <div><small>Takings so far</small><b>£412</b><span>Target £780</span></div>
+            <div><small>Available sessions</small><b>{{ available_slot_count }}</b><span>Future time slots</span></div>
           </div>
           <div class="card k">
             <span class="ki" style="--bs-c: #f59e0b"
@@ -127,7 +127,7 @@
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3 2" /></svg
             ></span>
-            <div><small>Avg. wait</small><b>6 min</b><span>↓ 2 min vs last week</span></div>
+            <div><small>Activities</small><b>{{ activity_count }}</b><span>Available to book</span></div>
           </div>
           <div class="card k">
             <span class="ki" style="--bs-c: #ec4899"
@@ -146,179 +146,69 @@
                   d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"
                 /></svg
             ></span>
-            <div><small>Rating</small><b>4.9</b><span>from 1,180 reviews</span></div>
+            <div><small>Next booking</small><b>{{ next_booking_label }}</b><span>Scheduled session</span></div>
           </div>
         </div>
         <div class="grid">
           <div class="card ap">
             <div class="ch">
-              <h3>Appointments</h3>
-              <div class="flt" role="group" aria-label="Show">
-                <button aria-pressed="true">All</button
-                ><button aria-pressed="false">Upcoming</button
-                ><button aria-pressed="false">Done</button>
-              </div>
+              <h3>Upcoming bookings</h3>
+              <span>{{ upcoming_count }}</span>
             </div>
             <ul>
+              {% for booking in appointments %}
               <li>
-                <time>09:00</time
-                ><span
+                <time
+                  datetime="{{ booking['slot_date'].isoformat() }}T{{ booking['start_time'].strftime('%H:%M') }}"
+                >{{ booking['start_time'].strftime('%H:%M') }}</time>
+                <span
                   class="bs-av"
-                  style="
-                    width: 36px;
-                    height: 36px;
-                    background: linear-gradient(135deg, #06b6d4, #06b6d4cc);
-                    font-size: 13px;
-                  "
+                  style="width: 36px; height: 36px; background: var(--brand); color: var(--brand-ink); font-size: 13px"
                   aria-hidden="true"
-                  >EW</span
-                >
+                >{{ booking['first_name'][:1] }}{{ booking['last_name'][:1] }}</span>
                 <div class="ai">
-                  <b>Emma Wilson</b><small>Haircut & beard · 45 min · with Sam</small>
+                  <b>{{ booking['first_name'] }} {{ booking['last_name'] }}</b>
+                  <small>{{ booking['activity_name'] }} | {{ booking['slot_date'].strftime('%d %b %Y') }} | @{{ booking['username'] }}</small>
                 </div>
-                <span class="bd g">Checked in</span><span class="sp"></span>
+                <span class="bd g">Booked</span><span class="sp"></span>
               </li>
-              <li>
-                <time>09:45</time
-                ><span
-                  class="bs-av"
-                  style="
-                    width: 36px;
-                    height: 36px;
-                    background: linear-gradient(135deg, #10b981, #10b981cc);
-                    font-size: 13px;
-                  "
-                  aria-hidden="true"
-                  >LB</span
-                >
-                <div class="ai"><b>Lucas Brown</b><small>Skin fade · 40 min · with Ali</small></div>
-                <span class="bd b">Confirmed</span><button class="sbtn ci">Check in</button>
-              </li>
-              <li>
-                <time>10:30</time
-                ><span
-                  class="bs-av"
-                  style="
-                    width: 36px;
-                    height: 36px;
-                    background: linear-gradient(135deg, #ec4899, #ec4899cc);
-                    font-size: 13px;
-                  "
-                  aria-hidden="true"
-                  >ND</span
-                >
+              {% else %}
+              <li class="booking-empty">
                 <div class="ai">
-                  <b>Noah Davies</b><small>Hot towel shave · 30 min · with Sam</small>
+                  <b>No upcoming bookings</b>
+                  <small>New bookings will appear here.</small>
                 </div>
-                <span class="bd b">Confirmed</span><button class="sbtn ci">Check in</button>
               </li>
-              <li>
-                <time>11:15</time
-                ><span
-                  class="bs-av"
-                  style="
-                    width: 36px;
-                    height: 36px;
-                    background: linear-gradient(135deg, #eab308, #eab308cc);
-                    font-size: 13px;
-                  "
-                  aria-hidden="true"
-                  >OH</span
-                >
-                <div class="ai"><b>Olivia Hall</b><small>Kids cut · 25 min · with Mia</small></div>
-                <span class="bd y">Unconfirmed</span><button class="sbtn ci">Check in</button>
-              </li>
-              <li>
-                <time>12:00</time
-                ><span
-                  class="bs-av"
-                  style="
-                    width: 36px;
-                    height: 36px;
-                    background: linear-gradient(135deg, #3b82f6, #3b82f6cc);
-                    font-size: 13px;
-                  "
-                  aria-hidden="true"
-                  >LT</span
-                >
-                <div class="ai"><b>Leo Turner</b><small>Haircut · 30 min · with Ali</small></div>
-                <span class="bd r">No-show</span><span class="sp"></span>
-              </li>
-              <li>
-                <time>13:30</time
-                ><span
-                  class="bs-av"
-                  style="
-                    width: 36px;
-                    height: 36px;
-                    background: linear-gradient(135deg, #ef4444, #ef4444cc);
-                    font-size: 13px;
-                  "
-                  aria-hidden="true"
-                  >AC</span
-                >
-                <div class="ai"><b>Ava Clarke</b><small>Beard trim · 20 min · with Mia</small></div>
-                <span class="bd b">Confirmed</span><button class="sbtn ci">Check in</button>
-              </li>
+              {% endfor %}
             </ul>
           </div>
           <div class="side">
             <div class="card staff">
               <div class="ch">
-                <h3>Staff today</h3>
+                <h3>Available activities</h3>
               </div>
               <ul>
+                {% for activity in activities %}
                 <li>
                   <span
                     class="bs-av"
-                    style="
-                      width: 36px;
-                      height: 36px;
-                      background: linear-gradient(135deg, #eab308, #eab308cc);
-                      font-size: 13px;
-                    "
+                    style="width: 36px; height: 36px; background: var(--brand); color: var(--brand-ink)"
                     aria-hidden="true"
-                    >SM</span
                   >
-                  <div><b>Sam</b><small>9:00 – 17:00 · 7 booked</small></div>
-                  <span class="bd g">Busy</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9v6M4 10v4M8 8v8M16 8v8M20 10v4M18 9v6M8 12h8" /></svg>
+                  </span>
+                  <div><b>{{ activity['activity_name'] }}</b><small>{{ activity['duration_minutes'] }} min</small></div>
+                  <span class="bd b">Activity</span>
                 </li>
-                <li>
-                  <span
-                    class="bs-av"
-                    style="
-                      width: 36px;
-                      height: 36px;
-                      background: linear-gradient(135deg, #3b82f6, #3b82f6cc);
-                      font-size: 13px;
-                    "
-                    aria-hidden="true"
-                    >AL</span
-                  >
-                  <div><b>Ali</b><small>10:00 – 19:00 · 6 booked</small></div>
-                  <span class="bd b">Free at 10:15</span>
-                </li>
-                <li>
-                  <span
-                    class="bs-av"
-                    style="
-                      width: 36px;
-                      height: 36px;
-                      background: linear-gradient(135deg, #ef4444, #ef4444cc);
-                      font-size: 13px;
-                    "
-                    aria-hidden="true"
-                    >MI</span
-                  >
-                  <div><b>Mia</b><small>9:00 – 15:00 · 5 booked</small></div>
-                  <span class="bd g">Busy</span>
-                </li>
+                {% else %}
+                <li><div><b>No activities available</b><small>Add an activity before creating a booking.</small></div></li>
+                {% endfor %}
               </ul>
             </div>
             <div class="card fill">
-              <h3>Fill a gap</h3>
-              <p>Ali is free 14:00–15:30. Send a last-minute offer to 64 regulars?</p>
-              <button class="sbtn pri">
+              <h3>Open sessions</h3>
+              <p>{{ available_slot_count }} future sessions are available to book.</p>
+              <button class="sbtn pri" type="button" data-open-booking aria-haspopup="dialog" aria-controls="new-booking-dialog">
                 <svg
                   width="15"
                   height="15"
@@ -330,15 +220,19 @@
                   stroke-linejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" />
+                  <path d="M12 5v14M5 12h14" />
                 </svg>
-                Send 10% off offer
+                New booking
               </button>
             </div>
           </div>
         </div>
       </div>
-    </section>
+      {% include "partials/booking_dialog.html" %}
+        </section>
+      </main>
+    </div>
     <script src="{{ url_for('static', filename='JavaScript/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='JavaScript/bookings.js') }}"></script>
   </body>
 </html>

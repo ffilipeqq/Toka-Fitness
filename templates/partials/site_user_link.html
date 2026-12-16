@@ -1,0 +1,17 @@
+{% set avatar_first = session.get("first_name", "") %}
+{% set avatar_last = session.get("last_name", "") %}
+{% set avatar_color = session.get("color", "") %}
+{% if current_user is defined %}
+  {% set avatar_first = avatar_first or current_user["first_name"] %}
+  {% set avatar_last = avatar_last or current_user["last_name"] %}
+  {% set avatar_color = avatar_color or current_user["color"] %}
+{% endif %}
+<a
+  class="site-user"
+  href="/settings"
+  style="background: {{ avatar_color or 'var(--brand)' }}; color: #fff;"
+  aria-label="User profile for {{ avatar_first or session.get('username', 'User') }} {{ avatar_last }}"
+  title="User profile"
+>
+  {{ avatar_first[:1] if avatar_first else session.get("username", "U")[:1] }}{{ avatar_last[:1] if avatar_last }}
+</a>

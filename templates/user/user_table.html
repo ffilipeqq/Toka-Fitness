@@ -10,11 +10,20 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/user_table.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/user_table.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
   </head>
 
   <body>
-    <section class="bs-dashboard-02 db2">
+    <div class="site-layout" data-shell>
+      <aside class="site-sidebar sb" id="site-sidebar">
+        {% include "partials/site_sidebar_content.html" %}
+      </aside>
+      <div class="site-scrim scrim" data-close></div>
+      <main class="site-main">
+        {% include "partials/site_topbar.html" %}
+        <section class="bs-dashboard-02 db2">
       <div class="card">
         <div class="th">
           <div>
@@ -601,7 +610,9 @@
           </div>
         </div>
       </div>
-    </section>
+        </section>
+      </main>
+    </div>
     <script src="{{ url_for('static', filename='JavaScript/script.js') }}"></script>
   </body>
 </html>

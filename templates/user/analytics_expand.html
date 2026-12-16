@@ -10,11 +10,20 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/analytics_expand.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
   </head>
 
   <body>
-    <section class="bs-dashboard-03 db3">
+    <div class="site-layout" data-shell>
+      <aside class="site-sidebar sb" id="site-sidebar">
+        {% include "partials/site_sidebar_content.html" %}
+      </aside>
+      <div class="site-scrim scrim" data-close></div>
+      <main class="site-main">
+        {% include "partials/site_topbar.html" %}
+        <section class="bs-dashboard-03 db3">
       <div class="bs-wrap">
         <div class="hd">
           <div>
@@ -53,8 +62,8 @@
                 <line x1="0" x2="700" y1="239" y2="239" stroke="#eef2f7" />
                 <defs>
                   <linearGradient id="d3g" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#0ea5e9" stop-opacity=".22" />
-                    <stop offset="1" stop-color="#0ea5e9" stop-opacity="0" />
+                    <stop offset="0" stop-color="var(--brand)" stop-opacity=".22" />
+                    <stop offset="1" stop-color="var(--brand)" stop-opacity="0" />
                   </linearGradient>
                 </defs>
                 <path
@@ -64,7 +73,7 @@
                 <path
                   d="M0.0 204.6 L53.8 187.4 L107.7 196.0 L161.5 166.0 L215.4 148.9 L269.2 157.4 L323.1 118.9 L376.9 101.7 L430.8 114.6 L484.6 80.3 L538.5 50.3 L592.3 33.1 L646.2 46.0 L700.0 16.0"
                   fill="none"
-                  stroke="#0ea5e9"
+                  stroke="var(--brand)"
                   stroke-width="2.5"
                   stroke-linejoin="round"
                   vector-effect="non-scaling-stroke"
@@ -104,7 +113,7 @@
                     cy="90"
                     r="70"
                     fill="none"
-                    stroke="#0ea5e9"
+                    stroke="var(--brand)"
                     stroke-width="22"
                     stroke-dasharray="184.7 255.1"
                     stroke-dashoffset="0.0"
@@ -146,7 +155,7 @@
                 ><span><b>74.3k</b><small>visits</small></span>
               </div>
               <ul>
-                <li><i style="background: #0ea5e9"></i>Organic search<b>42%</b></li>
+                <li><i style="background: var(--brand)"></i>Organic search<b>42%</b></li>
                 <li><i style="background: #6366f1"></i>Direct<b>26%</b></li>
                 <li><i style="background: #f59e0b"></i>Social<b>18%</b></li>
                 <li><i style="background: #10b981"></i>Referral<b>14%</b></li>
@@ -257,7 +266,9 @@
           </div>
         </div>
       </div>
-    </section>
+        </section>
+      </main>
+    </div>
     <script src="{{ url_for('static', filename='JavaScript/script.js') }}"></script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 import secrets
 import random
 import os
+from datetime import date, timedelta
 
 from flask import Flask, redirect, render_template, request, url_for, session, flash
 import pymysql
@@ -26,7 +27,8 @@ def authenticate_user(username, password):
     try:
         with connection.cursor() as cursor:
             cursor.execute(
-                f"SELECT account_id, password, role FROM {ACCOUNTS_TABLE} WHERE username = %s",
+                f"""SELECT account_id, password, role, first_name, last_name, color
+                    FROM {ACCOUNTS_TABLE} WHERE username = %s""",
                 (username,),
             )
             user = cursor.fetchone()
@@ -34,7 +36,13 @@ def authenticate_user(username, password):
         connection.close()
 
     if user and check_password_hash(user["password"], password):
-        return user["role"], user["account_id"]
+        return (
+            user["role"],
+            user["account_id"],
+            user["first_name"],
+            user["last_name"],
+            user["color"],
+        )
     return None
 
 def is_logged_in():
@@ -49,6 +57,180 @@ def is_staff():
         staff = True
 
     return staff
+
+def ensure_profile_in_session():
+    if all(session.get(key) for key in ("first_name", "last_name", "color")):
+        return
+
+    account_id = session.get("account_id")
+    if account_id is None:
+        return
+
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"SELECT first_name, last_name, color FROM {ACCOUNTS_TABLE} WHERE account_id = %s",
+                (account_id,),
+            )
+            profile = cursor.fetchone()
+    finally:
+        connection.close()
+
+    if profile:
+        session["first_name"] = profile["first_name"]
+        session["last_name"] = profile["last_name"]
+        session["color"] = profile["color"]
+
+def render_bookings_page(template, endpoint):
+    ensure_profile_in_session()
+    booking_error = None
+    booking_form = {
+        "username": clean_text(request.form.get("username", session.get("username", ""))),
+        "activity_id": request.form.get("activity_id", ""),
+        "slot_date": request.form.get("slot_date", ""),
+        "slot_id": request.form.get("slot_id", ""),
+    }
+
+    if endpoint == "bookings" and session.get("account_id"):
+        booking_form["username"] = session.get("username", "")
+
+    if request.method == "POST":
+        if not session.get("account_id"):
+            return redirect(url_for("login"))
+        if endpoint == "bookings_staff" and not is_staff():
+            return redirect(url_for("login"))
+
+        try:
+            activity_id = int(booking_form["activity_id"])
+            slot_id = int(booking_form["slot_id"])
+            selected_date = date.fromisoformat(booking_form["slot_date"])
+        except ValueError:
+            booking_error = "Choose an activity, future date, and available time."
+        else:
+            if not booking_form["username"]:
+                booking_error = "Enter the member's username."
+            elif selected_date <= date.today():
+                booking_error = "Bookings must be for a future date."
+            else:
+                connection = get_connection()
+                try:
+                    connection.begin()
+                    with connection.cursor() as cursor:
+                        if endpoint == "bookings":
+                            account = {"account_id": session["account_id"]}
+                        else:
+                            cursor.execute(
+                                f"SELECT account_id FROM {ACCOUNTS_TABLE} WHERE username = %s",
+                                (booking_form["username"],),
+                            )
+                            account = cursor.fetchone()
+
+                        cursor.execute(
+                            """SELECT slot_id
+                               FROM activity_slots
+                               WHERE slot_id = %s
+                                 AND activity_id = %s
+                                 AND slot_date = %s
+                                 AND slot_date > CURDATE()
+                               FOR UPDATE""",
+                            (slot_id, activity_id, selected_date),
+                        )
+                        slot = cursor.fetchone()
+
+                        if not account:
+                            booking_error = "No account was found for that username."
+                        elif not slot:
+                            booking_error = "That activity, date, and time is no longer available."
+                        else:
+                            cursor.execute(
+                                "SELECT booking_id FROM bookings WHERE slot_id = %s LIMIT 1",
+                                (slot_id,),
+                            )
+                            if cursor.fetchone():
+                                booking_error = "That time has already been booked."
+                            else:
+                                cursor.execute(
+                                    """INSERT INTO bookings (account_id, slot_id)
+                                       VALUES (%s, %s)""",
+                                    (account["account_id"], slot_id),
+                                )
+
+                    if booking_error:
+                        connection.rollback()
+                    else:
+                        connection.commit()
+                finally:
+                    connection.close()
+
+                if not booking_error:
+                    flash("Booking created successfully.", "success")
+                    return redirect(url_for(endpoint))
+
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """SELECT activity_id, activity_name, duration_minutes
+                   FROM activities
+                   ORDER BY activity_name"""
+            )
+            activities = cursor.fetchall()
+
+            cursor.execute(
+                """SELECT s.slot_id, s.activity_id, s.slot_date, s.start_time,
+                          a.activity_name
+                   FROM activity_slots AS s
+                   JOIN activities AS a ON a.activity_id = s.activity_id
+                   WHERE s.slot_date > CURDATE()
+                     AND NOT EXISTS (
+                         SELECT 1 FROM bookings AS b WHERE b.slot_id = s.slot_id
+                     )
+                   ORDER BY s.slot_date, s.start_time"""
+            )
+            available_slots = cursor.fetchall()
+
+            appointments_query = """SELECT b.booking_id, a.username, a.first_name, a.last_name,
+                                           activity.activity_name, slot.slot_date, slot.start_time
+                                    FROM bookings AS b
+                                    JOIN accounts AS a ON a.account_id = b.account_id
+                                    JOIN activity_slots AS slot ON slot.slot_id = b.slot_id
+                                    JOIN activities AS activity
+                                      ON activity.activity_id = slot.activity_id
+                                    WHERE (slot.slot_date > CURDATE()
+                                       OR (slot.slot_date = CURDATE() AND slot.start_time > CURTIME()))"""
+            appointment_parameters = ()
+            if endpoint == "bookings":
+                appointments_query += " AND b.account_id = %s"
+                appointment_parameters = (session["account_id"],)
+            appointments_query += " ORDER BY slot.slot_date, slot.start_time"
+            cursor.execute(appointments_query, appointment_parameters)
+            appointments = cursor.fetchall()
+    finally:
+        connection.close()
+
+    next_booking_label = "None scheduled"
+    if appointments:
+        next_booking = appointments[0]
+        next_booking_label = (
+            f"{next_booking['slot_date'].strftime('%d %b')} "
+            f"{next_booking['start_time'].strftime('%H:%M')}"
+        )
+
+    return render_template(
+        template,
+        activities=activities,
+        available_slots=available_slots,
+        appointments=appointments,
+        activity_count=len(activities),
+        available_slot_count=len(available_slots),
+        upcoming_count=len(appointments),
+        next_booking_label=next_booking_label,
+        minimum_date=(date.today() + timedelta(days=1)).isoformat(),
+        today_label=date.today().strftime("%A, %d %B %Y"),
+        booking_error=booking_error,
+        booking_form=booking_form,
+    )
 
 # ---- Flask Routes ----
 
@@ -73,15 +255,25 @@ def login():
             return render_template("login.html")
 
         if authenticated_user:
-            role, account_id = authenticated_user
+            role, account_id, first_name, last_name, color = authenticated_user
             session["account_id"] = account_id
             session["username"] = username
             session["role"] = role
-            return redirect(url_for("dashboard"))
+            session["first_name"] = first_name
+            session["last_name"] = last_name
+            session["color"] = color
+            destination = "dashboard" if role in ("Admin", "Staff") else "bookings"
+            return redirect(url_for(destination))
 
         flash("Invalid username or password.", "error")
 
     return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
 
 # User
 
@@ -101,27 +293,47 @@ def dashboard():
             )
             accounts = cursor.fetchall()
 
+            cursor.execute(
+                f"""SELECT first_name, last_name, color
+                    FROM {ACCOUNTS_TABLE}
+                    WHERE account_id = %s""",
+                    (session["account_id"]),
+            )
+            current_user = cursor.fetchone()
+
+    if current_user:
+        session["first_name"] = current_user["first_name"]
+        session["last_name"] = current_user["last_name"]
+        session["color"] = current_user["color"]
+
     return render_template("user/dashboard.html",
                            accounts=accounts,
+                           current_user=current_user,
                            account_session=session["account_id"],
                            account_username=session["username"])
 
-@app.route("/bookings")
+@app.route("/bookings", methods=["GET", "POST"])
 def bookings():
-    return render_template("user/bookings.html")
+    if not session.get("account_id"):
+        return redirect(url_for("login"))
+    return render_bookings_page("user/bookings.html", "bookings")
 
 @app.route("/settings")
 def settings():
+    ensure_profile_in_session()
     return render_template("user/settings.html")
 
 # Staff
 
-@app.route("/bookings/staff")
+@app.route("/bookings/staff", methods=["GET", "POST"])
 def bookings_staff():
-    return render_template("staff/bookings.html")
+    if not is_staff():
+        return redirect(url_for("login"))
+    return render_bookings_page("staff/bookings.html", "bookings_staff")
 
 @app.route("/manage_accounts", methods=["GET", "POST"])
 def manage_accounts():
+    ensure_profile_in_session()
     error = None
     if request.method == "POST":
 

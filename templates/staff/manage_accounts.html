@@ -10,11 +10,20 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/manage_accounts.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/manage_accounts.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}" />
   </head>
 
   <body>
-    <section class="bs-dashboard-10 db10">
+    <div class="site-layout" data-shell>
+      <aside class="site-sidebar sb" id="site-sidebar">
+        {% include "partials/site_sidebar_content.html" %}
+      </aside>
+      <div class="site-scrim scrim" data-close></div>
+      <main class="site-main">
+        {% include "partials/site_topbar.html" %}
+        <section class="bs-dashboard-10 db10">
       <div class="bs-wrap">
         <div class="hd">
           <div>
@@ -120,7 +129,9 @@
           </ul>
         </div>
       </div>
-    </section>
+        </section>
+      </main>
+    </div>
     <script src="{{ url_for('static', filename='JavaScript/script.js') }}"></script>
     <script>
       document.addEventListener("DOMContentLoaded", function () {

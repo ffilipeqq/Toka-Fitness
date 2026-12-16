@@ -15,7 +15,7 @@ body {
   min-height: 100svh;
   place-items: center;
   padding: 24px;
-  background: #f7f5f2;
+  background: var(--page-bg);
 }
 
 .login-card {
@@ -30,7 +30,7 @@ body {
 .login-brand {
   display: inline-block;
   margin-bottom: 16px;
-  color: #b45309;
+  color: var(--brand);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -72,8 +72,8 @@ body {
 }
 
 .login-form input:focus-visible {
-  border-color: #1c1917;
-  outline: 2px solid rgb(28 25 23 / 18%);
+  border-color: var(--brand);
+  outline: 2px solid var(--brand);
   outline-offset: 1px;
 }
 
@@ -82,19 +82,19 @@ body {
   margin-top: 12px;
   border: 0;
   border-radius: 9px;
-  background: #1c1917;
-  color: #fff;
+  background: var(--brand);
+  color: var(--brand-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .login-form button:hover {
-  background: #292524;
+  background: var(--brand-hover);
 }
 
 .login-form button:focus-visible {
-  outline: 2px solid #b45309;
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
 
